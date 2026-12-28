@@ -1708,6 +1708,11 @@ export function createServerEnvironmentAtoms<R, E>(
       label: "environment-data:provider:install-remove",
       tag: WS_METHODS.providerInstallRemove,
     }),
+    scanProviderInstalls: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:provider:install-scan",
+      tag: WS_METHODS.providerInstallScan,
+      concurrency: { mode: "singleFlight", key: ({ environmentId }) => environmentId },
+    }),
     // Short-lived so opening a mode picker shows a setting changed a moment ago.
     providerRuntimeModeLimits: createEnvironmentRpcQueryAtomFamily(runtime, {
       label: "environment-data:server:provider-runtime-mode-limits",

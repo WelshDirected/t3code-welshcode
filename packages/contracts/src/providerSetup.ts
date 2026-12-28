@@ -191,6 +191,22 @@ export const ProviderInstallCancelInput = Schema.Struct({
 });
 export type ProviderInstallCancelInput = typeof ProviderInstallCancelInput.Type;
 
+/** An agent program found on the environment's machine that answered a version check. */
+export const FoundProviderInstall = Schema.Struct({
+  driver: ProviderDriverKind,
+  path: TrimmedNonEmptyString,
+  version: TrimmedNonEmptyString,
+  /** The organization that signed the program, when the operating system confirmed it. */
+  publisher: Schema.NullOr(TrimmedNonEmptyString),
+  source: Schema.Literals(["command", "claudeDesktop"]),
+});
+export type FoundProviderInstall = typeof FoundProviderInstall.Type;
+
+export const ProviderInstallScanResult = Schema.Struct({
+  installs: ForwardCompatibleArray(FoundProviderInstall),
+});
+export type ProviderInstallScanResult = typeof ProviderInstallScanResult.Type;
+
 /** Safe setup failure text. Never include OAuth codes, URLs, or native token data. */
 export class ProviderSetupError extends Schema.TaggedError<ProviderSetupError>()(
   "ProviderSetupError",

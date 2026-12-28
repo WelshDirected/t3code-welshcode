@@ -1,4 +1,5 @@
 import * as Effect from "effect/Effect";
+import { currentClaudeDesktopExecutable } from "../provider/Drivers/ClaudeDesktopExecutable.ts";
 import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
@@ -337,7 +338,7 @@ export const makeClaudeTextGeneration = Effect.fn("makeClaudeTextGeneration")(fu
       const stdin = streamJson ? imageStdin : prompt;
       const managedMcpConfig = yield* hasClaudeManagedMcpConfig();
       const spawnCommand = yield* resolveSpawnCommand(
-        claudeSettings.binaryPath || "claude",
+        currentClaudeDesktopExecutable(claudeSettings.binaryPath || "claude"),
         [
           "-p",
           ...(streamJson

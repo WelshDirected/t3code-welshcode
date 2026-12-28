@@ -1,6 +1,7 @@
 import { ProviderDriverKind, type ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import {
   type ProviderInstallCancelInput,
+  type ProviderInstallScanResult,
   type ProviderInstallState,
   type ProviderSetupInput,
   ProviderSetupError,
@@ -16,12 +17,14 @@ import * as Path from "effect/Path";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
 import * as CodexInstallation from "./CodexInstallation.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as AntigravityInstallation from "./AntigravityInstallation.ts";
 import { deriveProviderInstanceConfigMap } from "./ProviderInstanceRegistryHydration.ts";
 import * as ProviderInstanceRegistry from "./ProviderInstanceRegistry.ts";
+import { scanProviderInstalls } from "./ProviderInstallScan.ts";
 import * as ProviderRegistry from "./ProviderRegistry.ts";
 import * as VendorCliInstallation from "./VendorCliInstallation.ts";
 import {
@@ -54,6 +57,7 @@ export class ProviderInstallation extends Context.Service<
     readonly remove: (
       input: ProviderSetupInput,
     ) => Effect.Effect<ProviderInstallState, ProviderSetupError>;
+    readonly scan: Effect.Effect<ProviderInstallScanResult>;
   }
 >()("t3/provider/providerInstallation") {}
 
@@ -384,7 +388,14 @@ const make = Effect.fn("makeProviderInstallation")(function* () {
     return state;
   });
 
-  return { start, cancel, subscribe, remove };
+  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+  const scan = scanProviderInstalls().pipe(
+    Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
+    Effect.provideService(FileSystem.FileSystem, fileSystem),
+    Effect.provideService(Path.Path, path),
+  );
+
+  return { start, cancel, subscribe, remove, scan };
 });
 
 export const layer = Layer.effect(ProviderInstallation, make());

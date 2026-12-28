@@ -7,6 +7,8 @@ import { SpawnExecutableResolution } from "@t3tools/shared/shell";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 
+import { currentClaudeDesktopExecutable } from "./ClaudeDesktopExecutable.ts";
+
 /** Node 20.12+ cannot spawn Windows launcher scripts without a shell; the SDK cannot use these as executables. */
 const WINDOWS_SHIM_EXTENSIONS: ReadonlySet<string> = new Set([".cmd", ".bat", ".ps1"]);
 
@@ -82,11 +84,12 @@ export const ClaudeExecutableFileCheck = Context.Reference<ExecutableFileCheck>(
 
 /** On Windows the SDK skips shell and PATH/PATHEXT lookup: bare names and .cmd shims fail. */
 export const resolveClaudeSdkExecutablePath = Effect.fn("resolveClaudeSdkExecutablePath")(
-  function* (binaryPath: string, environment: NodeJS.ProcessEnv): Effect.fn.Return<string> {
+  function* (configuredPath: string, environment: NodeJS.ProcessEnv): Effect.fn.Return<string> {
     const platform = yield* HostProcess.Platform;
     if (platform !== "win32") {
-      return binaryPath;
+      return configuredPath;
     }
+    const binaryPath = currentClaudeDesktopExecutable(configuredPath);
 
     const resolveExecutable = yield* SpawnExecutableResolution;
     const isFile = yield* ClaudeExecutableFileCheck;

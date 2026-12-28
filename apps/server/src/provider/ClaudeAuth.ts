@@ -17,6 +17,7 @@ import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
+import { currentClaudeDesktopExecutable } from "./Drivers/ClaudeDesktopExecutable.ts";
 
 /**
  * Sign-in runs the unmodified `claude auth login` and only passes the one-time code from claude.ai
@@ -127,7 +128,11 @@ export const makeClaudeAuth = Effect.fn("ClaudeAuth.make")(function* (options: {
     env: NodeJS.ProcessEnv,
     cwd: string,
   ) {
-    const command = yield* resolveSpawnCommand(options.binaryPath, args, { env });
+    const command = yield* resolveSpawnCommand(
+      currentClaudeDesktopExecutable(options.binaryPath),
+      args,
+      { env },
+    );
     return yield* spawner.spawn(
       ChildProcess.make(command.command, command.args, {
         env,

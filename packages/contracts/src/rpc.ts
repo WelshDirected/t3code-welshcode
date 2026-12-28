@@ -72,6 +72,7 @@ import {
   ProviderAuthRespondInput,
   ProviderInstallCancelInput,
   ProviderInstallState,
+  ProviderInstallScanResult,
   ProviderSetupError,
   ProviderSetupInput,
 } from "./providerSetup.ts";
@@ -602,6 +603,7 @@ export const WS_METHODS = {
   providerInstallCancel: "provider.install.cancel",
   providerInstallSubscribe: "provider.install.subscribe",
   providerInstallRemove: "provider.install.remove",
+  providerInstallScan: "provider.install.scan",
 
   vcsPull: "vcs.pull",
   vcsRefreshStatus: "vcs.refreshStatus",
@@ -1006,6 +1008,12 @@ const WsProviderInstallRemoveRpc = Rpc.make(WS_METHODS.providerInstallRemove, {
   payload: ProviderSetupInput,
   success: ProviderInstallState,
   error: ProviderSetupRpcError,
+});
+
+const WsProviderInstallScanRpc = Rpc.make(WS_METHODS.providerInstallScan, {
+  payload: Schema.Struct({}),
+  success: ProviderInstallScanResult,
+  error: EnvironmentAuthorizationError,
 });
 
 const WsServerGetNpmReleaseRpc = Rpc.make(WS_METHODS.serverGetNpmRelease, {
@@ -2850,6 +2858,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsProviderInstallCancelRpc,
   WsProviderInstallSubscribeRpc,
   WsProviderInstallRemoveRpc,
+  WsProviderInstallScanRpc,
   WsServerUpdateServerRpc,
   WsServerGetNpmReleaseRpc,
   WsServerUpdateServerWithProgressRpc,

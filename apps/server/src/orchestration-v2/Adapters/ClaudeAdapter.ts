@@ -220,6 +220,7 @@ import {
   claudeProgramWasReplaced,
   resolveClaudeSdkExecutablePath,
 } from "../../provider/Drivers/ClaudeExecutable.ts";
+import { currentClaudeDesktopExecutable } from "../../provider/Drivers/ClaudeDesktopExecutable.ts";
 import * as ProviderInstallationGate from "../../provider/ProviderInstallationGate.ts";
 import {
   hasClaudeInChromeExtension,
@@ -3236,7 +3237,7 @@ export function makeClaudeQueryOptions(input: {
       ? {}
       : { supportedDialogKinds: input.supportedDialogKinds }),
     ...(input.settings?.binaryPath
-      ? { pathToClaudeCodeExecutable: input.settings.binaryPath }
+      ? { pathToClaudeCodeExecutable: currentClaudeDesktopExecutable(input.settings.binaryPath) }
       : {}),
     ...(environment === undefined ? {} : { env: environment }),
     ...(input.mcpServers === undefined ? {} : { mcpServers: input.mcpServers }),
