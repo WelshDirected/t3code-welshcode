@@ -112,6 +112,7 @@ import {
 } from "@t3tools/client-runtime/provider-instance-settings";
 import { getProviderSummary } from "@t3tools/client-runtime/provider-status";
 import { AddProviderInstanceDialog } from "../settings/AddProviderInstanceDialog";
+import { ProviderInstallScanButton } from "../settings/ProviderInstallScan";
 import { useDesktopCliCommand } from "../settings/CliCommandSettingsRow";
 import { useTelemetryLockedOffMessage } from "../settings/TelemetrySettings";
 import { TerminalViewport } from "../ThreadTerminalDrawer";
@@ -455,8 +456,8 @@ function TelemetryNotice({ environmentId }: { readonly environmentId: Environmen
     <p className="mt-auto pt-12 text-2xs leading-relaxed text-muted-foreground/70">
       {telemetryOff === undefined ? (
         <T>
-          T3 Code collects pseudonymous product usage data to improve the app. To change the level
-          or turn it off, open Settings. For details, see the{" "}
+          Welsh Code collects pseudonymous product usage data to improve the app. To change the
+          level or turn it off, open Settings. For details, see the{" "}
           <a
             className="underline decoration-current/40 underline-offset-2 hover:text-muted-foreground"
             href={PRIVACY_POLICY_URL}
@@ -801,18 +802,22 @@ function AgentsSection({
         readyCount={readyCount}
         label={isPrimary ? null : label}
         action={
-          toSetUp.length > 1 ? (
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={
-                !canSetUp || toSetUp.every((provider) => setup.queue.includes(provider.instanceId))
-              }
-              onClick={() => setup.start(toSetUp.map((provider) => provider.instanceId))}
-            >
-              <T>Set up all</T>
-            </Button>
-          ) : null
+          <div className="flex flex-wrap items-center gap-2">
+            <ProviderInstallScanButton environmentId={environmentId} environmentLabel={label} />
+            {toSetUp.length > 1 ? (
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={
+                  !canSetUp ||
+                  toSetUp.every((provider) => setup.queue.includes(provider.instanceId))
+                }
+                onClick={() => setup.start(toSetUp.map((provider) => provider.instanceId))}
+              >
+                <T>Set up all</T>
+              </Button>
+            ) : null}
+          </div>
         }
       />
       <div className="mt-10 border-t border-border/60">
@@ -1021,7 +1026,7 @@ function FindProjectsSection({
           </span>
           <span className="block text-xs text-muted-foreground">
             <T>
-              T3 Code can read your <Var>{importSourcesLabel}</Var> session history to find the
+              Welsh Code can read your <Var>{importSourcesLabel}</Var> session history to find the
               folders you worked in, and their git remotes.
             </T>
           </span>

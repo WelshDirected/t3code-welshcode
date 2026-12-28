@@ -303,6 +303,8 @@ function setup(input: {
     : null;
   state.commitHook = Promise.withResolvers();
   useRightPanelStore.setState({ threadPanelVisibilityByThreadKey: {} });
+  // The panel starts hidden, so these tests open it.
+  useRightPanelStore.getState().setThreadPanelOpen(threadRef, "inline", true);
   const anchor = document.createElement("div");
   document.body.append(anchor);
   return {

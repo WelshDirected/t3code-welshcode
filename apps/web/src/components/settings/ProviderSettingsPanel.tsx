@@ -118,6 +118,7 @@ import { AddProviderInstanceDialog } from "./AddProviderInstanceDialog";
 import { useManagedPolicy } from "~/state/managedPolicy";
 import { ExpandableText } from "./ExpandableText";
 import { IntervalSecondsField } from "./IntervalSecondsField";
+import { ProviderInstallScanButton } from "./ProviderInstallScan";
 import { ProviderInstanceDetail } from "./ProviderInstanceDetail";
 import { ProviderInstanceRow } from "./ProviderInstanceRow";
 import { useSecretSources } from "./SecretSourceInput";
@@ -748,6 +749,13 @@ export function EnvironmentProviderSettings({
               label={gt`Refresh provider status`}
             />
             <ProviderUpdatesAction />
+            {readOnly ? null : (
+              <ProviderInstallScanButton
+                environmentId={environmentId}
+                environmentLabel={environmentLabel}
+                onConnected={onOpenInstance}
+              />
+            )}
             {canAddProvider ? (
               <Button size="xs" variant="outline" onClick={openAddDialog}>
                 <PlusIcon />
@@ -1017,7 +1025,7 @@ function ProviderInstanceEntry({
         effectiveEnabled: projectOverrideEffectiveEnabled,
         disabled: projectOverrideDisabled,
         denial: projectOverrideDenied
-          ? gt`This environment does not support this setting. Update T3 Code on it.`
+          ? gt`This environment does not support this setting. Update Welsh Code on it.`
           : undefined,
         onChange: (next: boolean) => actions.writeProjectOverride(instanceId, next),
         onReset: () => actions.writeProjectOverride(instanceId, undefined),

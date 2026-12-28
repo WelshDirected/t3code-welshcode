@@ -2007,6 +2007,8 @@ export function deriveMessagesTimelineRows(
     subagentRequests?: ReadonlyMap<ThreadId, "approval" | "user_input"> | undefined;
     expandedAttemptIds?: ReadonlySet<RunAttemptId>;
     expandedWorkGroupIds?: ReadonlySet<string>;
+    /** Tool groups start open, so `expandedWorkGroupIds` holds the ones the reader closed. */
+    workGroupsStartOpen?: boolean;
     isWorking: boolean;
     /** Native subagent work has no app run; runless entries form the live response. */
     runlessWorkActive?: boolean;
@@ -2027,6 +2029,8 @@ export function deriveMessagesTimelineRows(
   // A pending steer hasn't started a reply yet. Keep the current tools and live
   // thinking row together until the provider places the steer in the transcript.
   const unsettledRunId = deriveUnsettledRunId(input.latestRun ?? null, input.runningRunId ?? null);
+  const workGroupIsOpen = (groupId: string) =>
+    (input.expandedWorkGroupIds?.has(groupId) ?? false) !== (input.workGroupsStartOpen ?? false);
   const isPendingSteer = (
     entry: TimelineEntry,
   ): entry is Extract<TimelineEntry, { kind: "message" }> =>
@@ -2323,7 +2327,7 @@ export function deriveMessagesTimelineRows(
             entry: (latestRunningToolEntry ?? latestVisibleToolEntry).entry,
             groupedEntries: visibleActiveToolEntries.map((entry) => entry.entry),
             groupId,
-            expanded: input.expandedWorkGroupIds?.has(groupId) ?? false,
+            expanded: workGroupIsOpen(groupId),
             active: latestToolKeepsActivityLive,
             ...(latestThoughtEntry ? { thought: latestThoughtEntry.entry } : {}),
           };
@@ -2685,7 +2689,7 @@ export function deriveMessagesTimelineRows(
         );
         if (latestActiveToolEntry !== undefined) {
           const groupId = workGroupId(timelineEntry.id);
-          const expanded = input.expandedWorkGroupIds?.has(groupId) ?? false;
+          const expanded = workGroupIsOpen(groupId);
           nextRows.push({
             kind: "work-live",
             id: `work-live:${timelineEntry.id}`,
@@ -2722,7 +2726,7 @@ export function deriveMessagesTimelineRows(
           });
         } else {
           const groupId = workGroupId(timelineEntry.id);
-          const expanded = input.expandedWorkGroupIds?.has(groupId) ?? false;
+          const expanded = workGroupIsOpen(groupId);
           const summaryKind = toolGroupSummaryKind(visibleGroupedEntries);
           const primarySourceEntry = visibleGroupedEntries.find(
             (entry) => entry.toolSource !== undefined,
@@ -3018,7 +3022,7 @@ export function deriveMessagesTimelineRows(
     const failedGroupAnchor = latestToolFailed ? activeWorkAnchor : undefined;
     if (failedGroupAnchor) {
       const groupId = workGroupId(failedGroupAnchor.id);
-      const expanded = input.expandedWorkGroupIds?.has(groupId) ?? false;
+      const expanded = workGroupIsOpen(groupId);
       const groupedEntries = visibleActiveToolEntries.map((entry) => entry.entry);
       nextRows.push({
         kind: "thinking",

@@ -1,4 +1,6 @@
 import { mSource, msg } from "gt-react";
+import type { OrchestrationV2TurnItem } from "@t3tools/contracts/orchestrationV2";
+import * as DateTime from "effect/DateTime";
 import type { MarkdownExtensions } from "~/markdown/wordsHast";
 import { splitsSurrogatePair } from "@t3tools/shared/assistantCitations";
 import { markdownProseDirection, type TextDirection } from "~/textDirection";
@@ -121,4 +123,17 @@ export function thoughtPreviewMarkdown(fallback: string, html?: "text"): Markdow
     thoughtPreviews.set(key, extensions);
   }
   return extensions;
+}
+
+/** Splits a label that ends in a path, so the path can be set apart from the words before it. */
+export function splitToolLabelTarget(label: string): { action: string; target: string } | null {
+  const match = /^(.*\S)\s+(\S*[\\/.]\S*[\p{L}\p{N}])$/su.exec(label);
+  return match ? { action: match[1]!, target: match[2]! } : null;
+}
+
+/** How long a finished tool call ran. Null while it runs, or when the provider gave no times. */
+export function toolCallDurationMs(item: OrchestrationV2TurnItem | undefined): number | null {
+  if (!item?.startedAt || !item.completedAt) return null;
+  const elapsed = DateTime.toEpochMillis(item.completedAt) - DateTime.toEpochMillis(item.startedAt);
+  return elapsed > 0 ? elapsed : null;
 }

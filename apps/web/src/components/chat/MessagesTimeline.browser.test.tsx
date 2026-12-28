@@ -532,6 +532,10 @@ describe("MessagesTimeline work rows", () => {
     await using screen = await renderElement(
       <MessagesTimeline {...props} timelineEntries={entries} />,
     );
+    // The latest turn starts open, and folds when the next one starts unless the reader opened it.
+    expect(screen.text()).toContain("Interim findings");
+    await click(screen.button(/^Worked for/));
+    expect(screen.text()).not.toContain("Interim findings");
     await click(screen.button(/^Worked for/));
     expect(screen.text()).toContain("Interim findings");
 
@@ -1003,7 +1007,6 @@ describe("MessagesTimeline work rows", () => {
         optimisticMessages: [],
       }),
     );
-    await click(screen.button(/Retrying provider/));
     await act(() => vi.advanceTimersByTimeAsync(100));
     await click(screen.buttons(/Retrying provider/).at(-1)!);
     expect(screen.text()).toContain("Provider unreachable.");
@@ -2648,7 +2651,7 @@ it("shows an approval's characters that a screen would not draw, and the beginni
   expect(cut!.textContent).not.toContain("Scroll to read");
 });
 
-it("shows T3 Code's push hooks approval as its own question and another server's as before", async () => {
+it("shows Welsh Code's push hooks approval as its own question and another server's as before", async () => {
   setup();
   const fixture = makeStreamingTimelineFixture();
   const sentence =
@@ -2893,7 +2896,6 @@ it("keeps concurrent approvals actionable outside collapsed work and restores se
     .element(screen.getByRole("group", { name: "Command approval" }))
     .not.toBeInTheDocument();
   await vi.waitFor(() => expect(screen.text()).not.toContain("Waiting for approval"));
-  await screen.getByRole("button", { expanded: false }).click();
   await expect
     .element(screen.getByRole("button", { name: approvals[0]!.detail!, exact: true }))
     .toBeVisible();
@@ -2977,9 +2979,6 @@ it("renders lone in-progress tools on settled failed turns in WorkGroupSection",
     />,
   );
   await expect.element(screen.getByText("The provider stopped this turn.")).toBeVisible();
-  expect(screen.container.querySelector('[data-work-entry-id="cmd-before-error"]')).toBeNull();
-
-  await click(screen.button(/^Worked/));
   await vi.waitFor(() => {
     const row = screen.container.querySelector('[data-work-entry-id="cmd-before-error"]');
     expect(row).not.toBeNull();

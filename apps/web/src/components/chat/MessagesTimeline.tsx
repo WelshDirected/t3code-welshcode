@@ -542,6 +542,8 @@ const ConversationTimeline = memo(function ConversationTimeline({
   const [expandedWorkGroupIds, setExpandedWorkGroupIds] = useState<ReadonlySet<string>>(
     () => listState.rememberedPosition?.disclosures?.workGroups ?? new Set(),
   );
+  // The latest turn shows its steps until the reader folds it; older turns start folded.
+  const [closedLatestRunIds, setClosedLatestRunIds] = useState<ReadonlySet<RunId>>(() => new Set());
   const [expandedAttemptIds, setExpandedAttemptIds] = useState<ReadonlySet<RunAttemptId>>(
     () => listState.rememberedPosition?.disclosures?.attempts ?? new Set(),
   );
@@ -609,6 +611,12 @@ const ConversationTimeline = memo(function ConversationTimeline({
   // Turn and attempt folds reveal later rows rather than growing their own row.
   const onToggleTurnFold = (runId: RunId) => {
     preserveDisclosurePosition(`turn-fold:${runId}`);
+    const staysOpen = runId === latestRun?.runId && !closedLatestRunIds.has(runId);
+    if (staysOpen && !runFolds.expandedRunIds.has(runId)) {
+      setClosedLatestRunIds((closed) => new Set(closed).add(runId));
+      return;
+    }
+    if (staysOpen) setClosedLatestRunIds((closed) => new Set(closed).add(runId));
     setRunFolds((folds) => toggleRunFold(folds, runId));
   };
   const onToggleWorkGroup = (groupId: string, anchorKey: string) => {
@@ -744,9 +752,13 @@ const ConversationTimeline = memo(function ConversationTimeline({
       );
     }
   }
-  const { expandedRunIds } = activeFindRunId
+  const openRunFolds = activeFindRunId
     ? expandRunFold(paintedRunFolds, activeFindRunId)
     : paintedRunFolds;
+  const { expandedRunIds } =
+    latestRun && !closedLatestRunIds.has(latestRun.runId)
+      ? expandRunFold(openRunFolds, latestRun.runId)
+      : openRunFolds;
 
   const activeFindAttemptId = activeFindMatch
     ? timelineEntries.find((entry) => entry.id === activeFindMatch.entryId)?.attempt?.id
@@ -789,6 +801,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
     subagentRequests,
     expandedAttemptIds: visibleExpandedAttemptIds,
     expandedWorkGroupIds: paintedExpandedWorkGroupIds,
+    workGroupsStartOpen: true,
     isWorking,
     runlessWorkActive,
     activeTurnStartedAt,

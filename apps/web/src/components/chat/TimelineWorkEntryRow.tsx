@@ -92,10 +92,68 @@ import {
   workEntryRawCommand,
   buildToolCallExpandedBody,
   sliceThoughtPreviewSource,
+  splitToolLabelTarget,
   thoughtPreviewDirection,
   thoughtPreviewMarkdown,
+  toolCallDurationMs,
 } from "./TimelineWorkEntryRow.logic";
+import { formatDuration } from "@t3tools/shared/orchestrationTimingCopy";
 import { inspectorHasDetail, inspectorRepeatsLabel } from "./V2ItemInspector.logic";
+
+/** The timeline's marker for one tool call: filled once it ends, hollow while it runs. */
+function ToolStepDot({ state }: { state: "running" | "passed" | "failed" | "stopped" }) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "size-2.5 rounded-full border-2",
+        state === "running" && "border-primary-text bg-background",
+        state === "passed" && "border-success-foreground bg-success-foreground",
+        state === "failed" && "border-destructive-foreground bg-destructive-foreground",
+        state === "stopped" && "border-muted-foreground bg-background",
+      )}
+    />
+  );
+}
+
+/** What a finished tool call came to, and how long it took. */
+function ToolStepOutcome({
+  item,
+  failed,
+}: {
+  item: OrchestrationV2TurnItem | undefined;
+  failed: boolean;
+}) {
+  const gt = useGT();
+  const m = useMessages();
+  const durationMs = toolCallDurationMs(item);
+  const lines =
+    item?.type === "file_change" && (item.additions !== undefined || item.deletions !== undefined)
+      ? { added: item.additions ?? 0, removed: item.deletions ?? 0 }
+      : null;
+  const exitCode = item?.type === "command_execution" ? item.exitCode : undefined;
+  return (
+    <span className="flex shrink-0 items-baseline gap-3 text-xs leading-6 tabular-nums">
+      {failed ? (
+        <span className="text-destructive-foreground">
+          {exitCode ? gt`Exit code ${{ code: exitCode }}` : gt({ context: "check status" })`Failed`}
+        </span>
+      ) : lines ? (
+        <span className="flex gap-1.5">
+          {lines.added > 0 ? <span className="text-success-foreground">+{lines.added}</span> : null}
+          {lines.removed > 0 ? (
+            <span className="text-destructive-foreground">-{lines.removed}</span>
+          ) : null}
+        </span>
+      ) : null}
+      {durationMs === null ? null : (
+        <span className="min-w-10 text-end text-muted-foreground">
+          {formatDuration(durationMs, m)}
+        </span>
+      )}
+    </span>
+  );
+}
 
 const NO_TARGET = Atom.make(null);
 
@@ -737,6 +795,27 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
       }
     : undefined;
 
+  // Notices, warnings and app icons say more than a dot, so those rows keep their icon.
+  const showsStepDot =
+    !isReasoning &&
+    workLogEntryIsToolLike(workEntry) &&
+    !showWarningIndicator &&
+    !showDestructiveRowStyle &&
+    entryToolIcon === undefined;
+  const stepState = showFailedIndicator
+    ? "failed"
+    : workEntry.toolLifecycleStatus === "inProgress"
+      ? "running"
+      : workEntry.toolLifecycleStatus === "stopped" || workEntry.toolLifecycleStatus === "declined"
+        ? "stopped"
+        : "passed";
+  const toolLabel =
+    showsStepDot && !threadLabel && !commandNotice && thoughtPreview === null
+      ? item?.type === "command_execution"
+        ? { action: null, target: previewText }
+        : splitToolLabelTarget(previewText)
+      : null;
+
   return (
     <WorkLogRow
       data-work-entry-id={workEntry.id}
@@ -769,12 +848,16 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
           role={showFailedIndicator ? "img" : undefined}
           aria-label={showFailedIndicator ? gt`Tool call failed` : undefined}
         >
-          <ToolActivityIconView
-            icon={entryToolIcon}
-            fallbackName={entryIconName}
-            className="block size-4 shrink-0 stroke-2"
-            muted
-          />
+          {showsStepDot ? (
+            <ToolStepDot state={stepState} />
+          ) : (
+            <ToolActivityIconView
+              icon={entryToolIcon}
+              fallbackName={entryIconName}
+              className="block size-4 shrink-0 stroke-2"
+              muted
+            />
+          )}
         </span>
       }
       label={
@@ -815,6 +898,15 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
                 </>
               ) : threadLabel ? (
                 <ThreadReadLabel label={threadLabel} linked={ctx.threadRef !== null} />
+              ) : toolLabel ? (
+                <>
+                  {toolLabel.action === null ? null : (
+                    <span className="font-medium text-foreground">{toolLabel.action} </span>
+                  )}
+                  <span className="font-mono text-(length:--font-size-code,var(--text-xs))">
+                    {toolLabel.target}
+                  </span>
+                </>
               ) : (
                 threadNames.parts.map((part) =>
                   typeof part === "string" ? part : threadLink(part),
@@ -859,6 +951,9 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
       }
       trailing={
         <>
+          {showsStepDot && stepState !== "running" ? (
+            <ToolStepOutcome item={item} failed={showFailedIndicator} />
+          ) : null}
           {/* Notices skip the timestamp so hovering never moves Sign in. */}
           {item?.type !== "system_notice" ? (
             <TimelineRowTimestamp

@@ -1,5 +1,8 @@
 const NIGHTLY_SERVER_VERSION_PATTERN = /^[^-+]+-(?:nightly|preview)\.\d{8}\.\d+$/;
 
+export const APP_SHORT_NAME = "Welsh Code";
+export const APP_FULL_NAME = `${APP_SHORT_NAME} (T3 Code Fork)`;
+
 export function formatAppDisplayName(input: {
   readonly baseName: string;
   readonly stageLabel: string;

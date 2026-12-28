@@ -133,7 +133,7 @@ function WorkingTimer({ createdAt }: { createdAt: string }) {
   );
 }
 
-const groupedWorkEntryHeight = 28;
+const groupedWorkEntryHeight = 32;
 const workGroupOverflowAllowance = 2 * groupedWorkEntryHeight;
 const workGroupOverflowAllowanceVar = "--work-group-overflow-allowance";
 
@@ -292,7 +292,11 @@ function ExpandedWorkGroupEntries({
   }, [updateScrollFades]);
 
   const renderEntry = ({ item }: { item: TimelineWorkEntry }) => (
-    <div className="min-h-7">
+    <div
+      className="min-h-8"
+      data-first-step={item === entries[0] ? "" : undefined}
+      data-last-step={item === entries.at(-1) ? "" : undefined}
+    >
       <SimpleWorkEntryRow key={item.id} workEntry={item} workspaceRoot={workspaceRoot} />
     </div>
   );

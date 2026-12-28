@@ -39,7 +39,7 @@ export function WorkLogBlock({
 export function WorkLogList({ children }: { children: ReactNode }) {
   return (
     <GroupedRows value>
-      <div className="flex min-w-0 flex-col ps-4">{children}</div>
+      <div className="flex min-w-0 flex-col">{children}</div>
     </GroupedRows>
   );
 }
@@ -83,7 +83,9 @@ function WorkLogLine({
         {icon ? (
           <span className="relative min-w-6 shrink-0 leading-0">
             <span className="inline-block h-6 min-w-6 overflow-hidden align-[calc(0.5cap_-_0.75rem)]">
-              <span className="flex size-full items-center justify-center">{icon}</span>
+              <span className="flex size-full items-center justify-center">
+                <span className="flex rounded-full bg-background p-0.5">{icon}</span>
+              </span>
             </span>
           </span>
         ) : null}
@@ -111,7 +113,9 @@ function useRowClassName(interactive: boolean, focusable = interactive) {
   const grouped = use(GroupedRows);
   return cn(
     "group/timeline-row relative w-full min-w-0 rounded-md px-0.5 text-left transition-colors",
-    grouped ? "py-0" : "py-0.5",
+    grouped
+      ? "py-1 before:absolute before:inset-y-0 before:start-[calc(0.875rem-1px)] before:w-0.5 before:bg-(--tool-rail,var(--input)) [[data-first-step]_&]:before:top-4 [[data-last-step]_&]:before:bottom-auto [[data-last-step]_&]:before:h-4"
+      : "py-0.5",
     interactive && "cursor-pointer",
     focusable && focusRingClassName,
   );
