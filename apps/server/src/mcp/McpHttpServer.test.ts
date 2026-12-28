@@ -2160,6 +2160,23 @@ it.effect("lists optional tools to a deferring client only after tool_search loa
         arguments: {},
       });
       expect(blockedDisabled.error?.message).toContain("Tool 'disabled_secret' not found");
+      expect(blockedDisabled.error?.message).not.toMatch(/Closest tools:.*disabled_secret/u);
+      // Models send arguments as JSON text, copy the harness prefix, and misremember names.
+      for (const args of [
+        { name: "schedule_task", arguments: "{}" },
+        { name: "mcp__t3-code__schedule_task", arguments: {} },
+      ]) {
+        expect((yield* proxying.call("tool_call", args)).result?.structuredContent).toEqual({
+          ok: true,
+        });
+      }
+      const notAnObject = yield* proxying.call("tool_call", {
+        name: "schedule_task",
+        arguments: "[1]",
+      });
+      expect(notAnObject.error?.message).toContain("arguments must be a JSON object");
+      const misnamed = yield* proxying.call("tool_call", { name: "open_preview", arguments: {} });
+      expect(misnamed.error?.message).toContain("Closest tools: preview_open");
       const badArgs = yield* proxying.call("tool_call", {
         name: "preview_open",
         arguments: { url: 123 },

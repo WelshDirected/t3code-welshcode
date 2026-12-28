@@ -66,6 +66,7 @@ import * as McpClientInput from "./McpClientInput.ts";
 import * as McpInvocationContext from "./McpInvocationContext.ts";
 import * as McpToolAccess from "./McpToolAccess.ts";
 import * as McpToolExposure from "./McpToolExposure.ts";
+import { resolveToolName, suggestToolNames } from "./toolSearchRanking.ts";
 import * as ToolFailures from "./ToolFailures.ts";
 import * as McpWebhookTransport from "./McpWebhookTransport.ts";
 import { HTML_RENDER_TOOL_NAME } from "@t3tools/shared/htmlRender";
@@ -1846,6 +1847,13 @@ const withoutUndeclaredToolSummary = (
   return rest;
 };
 
+/** Models often send a proxied call's arguments as JSON text rather than as an object. */
+const parsedToolArguments = (args: unknown): unknown => {
+  if (typeof args !== "string") return args;
+  if (args.trim() === "") return {};
+  return Option.getOrElse(decodeJsonText(args), () => args);
+};
+
 /**
  * Runs a deferred T3 MCP tool by name for ACP harnesses that freeze their tool list
  * per turn. Registered directly on `McpServer` so image results pass through intact.
@@ -1904,7 +1912,10 @@ const registerToolCall = Effect.fn("McpHttpServer.registerToolCall")(function* (
             }),
           );
         }
-        const name = typeof record?.name === "string" ? record.name.trim() : "";
+        const name = resolveToolName(
+          typeof record?.name === "string" ? record.name.trim() : "",
+          (candidate) => server.tools.some(({ tool }) => tool.name === candidate),
+        );
         if (name.length === 0) {
           return Effect.fail(new McpSchema.InvalidParams({ message: "name is required." }));
         }
@@ -1913,7 +1924,7 @@ const registerToolCall = Effect.fn("McpHttpServer.registerToolCall")(function* (
             new McpSchema.InvalidParams({ message: `Cannot invoke '${name}' via tool_call.` }),
           );
         }
-        const rawArgs = record?.arguments;
+        const rawArgs = parsedToolArguments(record?.arguments);
         if (
           rawArgs !== undefined &&
           (typeof rawArgs !== "object" || rawArgs === null || Array.isArray(rawArgs))
@@ -1974,7 +1985,26 @@ const registerToolCall = Effect.fn("McpHttpServer.registerToolCall")(function* (
                       }),
                     );
                   }
-                  return Effect.fail(error);
+                  const suggestions = suggestToolNames(
+                    server.tools
+                      .filter((candidate) =>
+                        isToolRegistrationEnabled(candidate.annotations, client.initializePayload),
+                      )
+                      .map((candidate) => candidate.tool)
+                      .filter(
+                        (tool) =>
+                          tool.name !== McpToolExposure.TOOL_CALL &&
+                          tool.name !== McpToolExposure.TOOL_SEARCH,
+                      ),
+                    name,
+                  );
+                  return Effect.fail(
+                    new McpSchema.InvalidParams({
+                      message: `${error.message}. ${
+                        suggestions.length > 0 ? `Closest tools: ${suggestions.join(", ")}. ` : ""
+                      }Use tool_search to find the exact name.`,
+                    }),
+                  );
                 }
                 return Effect.fail(
                   isMcpInternalError(error)
