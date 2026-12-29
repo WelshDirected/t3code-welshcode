@@ -1,123 +1,81 @@
 <p align="center">
-  <a href="https://t3.codes">
-    <img src="./assets/prod/t3-black-web-icon-192x192.png" width="80" height="80" alt="T3 Code logo" />
-  </a>
+  <img src="./assets/prod/t3-black-web-icon-192x192.png" width="88" height="88" alt="Welsh Code logo: a red shield with a white W" />
 </p>
 
-<h1 align="center">T3 Code</h1>
+<h1 align="center">Welsh Code</h1>
 
-<p align="center">The open-source control plane for coding agents.</p>
+<p align="center">A calm desktop app for your coding agents.</p>
+
+> [!IMPORTANT]
+> Welsh Code is an **unofficial fork** based on the [T3 Code](https://github.com/pingdotgg/t3code) source code. It is not affiliated with, endorsed by, or maintained by T3 Tools, Inc. For the official app, go to [t3.codes](https://t3.codes).
 
 <p align="center">
-  <a href="https://t3.codes/download"><strong>Download</strong></a> ·
-  <a href="https://apps.apple.com/us/app/t3-code-remote-claude-more/id6787819824">iOS</a> ·
-  <a href="https://play.google.com/store/apps/details?id=com.t3tools.t3code">Android</a> ·
-  <a href="https://app.t3.codes">Web</a> ·
-  <a href="./docs/README.md">Docs</a> ·
-  <a href="https://discord.gg/jn4EGJjrvv">Discord</a>
+  <img src="./.github/readme/welsh-code.webp" width="100%" alt="Welsh Code showing a finished thread: each tool call on a timeline with its time, and a test run marked 12 passed" />
 </p>
 
-<p align="center">
-  <a href="https://t3.codes">
-    <img src="./.github/readme/hero.webp" width="100%" alt="T3 Code on desktop with a finished Claude thread, next to the phone app asking to approve a command from Codex" />
-  </a>
-</p>
+Welsh Code runs the coding agents on your computer and gives them one place to work. You use your own accounts, and you can see every step an agent takes.
 
-T3 Code runs the coding agents on your machine and gives them one fast interface. Start a thread at your desk, then approve the next step from your phone.
+## What's different from T3 Code
 
-It works with Claude Code, Codex, OpenCode, Grok Build, Antigravity, Kiro, Pi, Muse Code, fx, GitHub Copilot, and any [ACP](./docs/user/providers-acp.md) agent. If an agent is set up on your computer, T3 Code can control it.
+- **The Slate design.** Dark slate and dragon red, with a light version to match.
+- **A timeline for tool calls.** Every read, edit and command shows how it went and how long it took. The latest reply stays open.
+- **Test results at a glance.** A test run says "12 passed" or "11 of 12 passed" without you opening it.
+- **Jump to failure.** One button takes you to the step that went wrong.
+- **Run again.** Repeat an agent's command in the terminal with one click.
+- **Scan for installed apps.** Finds agents you already have, including the Claude Code inside Claude Desktop on Windows, and checks who signed them.
+- **More reliable tools.** Agents find the app's built-in tools more easily, and small mistakes in a call no longer stop it.
 
-## What you get
+Everything else comes from T3 Code: many agents in one place, Git worktrees, diffs, pull requests, terminals, and access from your phone.
 
-- **Your subscriptions.** T3 Code does not resell tokens. It drives the agents you are already signed in to.
-- **Every agent in one place.** Change models in the middle of a thread. Let Claude hand a task to Codex.
-- **Desktop, web, and phone.** One server, and every client shows the same threads. There are apps for iOS and Android.
-- **Remote ready.** Run agents on any machine. Connect over your local network, Tailscale, or [T3 Connect](./docs/user/remote-access.md).
-- **Git built in.** Each thread can work in its own worktree. Review the diff, then commit, push, and open a pull request with one button.
-- **Fast.** Performance is a feature here. We measure it, and we treat a dropped frame as a bug.
-- **Open.** Source code is MIT licensed. If you don't like something, fork it under your own branding (see [Trademarks and forks](#trademarks-and-forks)).
+## Get it running
 
-## Install
-
-### Desktop app
-
-[Download T3 Code](https://t3.codes/download) for macOS, Windows, or Linux. You can also use a package manager:
-
-| Platform       | Command                                                              |
-| -------------- | -------------------------------------------------------------------- |
-| macOS          | `brew install --cask t3-code`                                        |
-| Windows        | `winget install T3Tools.T3Code` or `scoop install extras/t3code`     |
-| Arch Linux     | `yay -S t3code-bin`                                                  |
-| Nix            | `nix profile add github:NixOS/nixpkgs/nixos-unstable#t3code`         |
-| Debian, Ubuntu | `.deb` from [Releases](https://github.com/pingdotgg/t3code/releases) |
-
-If you haven't added the Extras bucket, run `scoop bucket add extras` before installing with Scoop.
-
-### Command line
-
-This installs the `t3` command. Run `t3` to start the server and open the web app.
-
-```bash
-curl -fsSL https://t3.codes/install.sh | sh
-```
-
-On Windows, in PowerShell:
+There is no ready-made download yet, so you build it yourself. You need [Git](https://git-scm.com/downloads) and [Node.js 26.15.1](https://nodejs.org/). These steps are for Windows, in PowerShell:
 
 ```powershell
-irm https://t3.codes/install.ps1 | iex
+git clone -c core.longpaths=true --branch welsh-code https://github.com/WelshDirected/t3code-welshcode.git
+cd t3code-welshcode
+npx pnpm@12.26.0 install
+& ".\Welsh Code.cmd"
 ```
 
-To try it once without an install, run `npx t3@latest`.
+The first start builds the app, which takes a few minutes. After that, double-click **Welsh Code.cmd** to open it.
 
-### Phone
+<details>
+<summary>Build a Windows installer</summary>
 
-Get the app from the [App Store](https://apps.apple.com/us/app/t3-code-remote-claude-more/id6787819824) or [Google Play](https://play.google.com/store/apps/details?id=com.t3tools.t3code). Then follow [remote access](./docs/user/remote-access.md) to connect it to your computer.
+You also need Python 3. The installer ends up in the `release` folder.
 
-### Sign in to an agent
+```powershell
+$env:T3CODE_DESKTOP_SKIP_RESOURCE_MONITOR = "true"
+npx -p pnpm@12.26.0 -c "node scripts/build-desktop-artifact.ts --platform win --target nsis --arch x64"
+```
 
-T3 Code needs one agent that is installed and signed in. For example, install [Claude Code](https://claude.com/product/claude-code) and run `claude auth login`, or install [Codex CLI](https://developers.openai.com/codex/cli) and run `codex login`.
+The first line leaves out a helper that reports CPU and memory use, because building it needs Rust and the Visual Studio C++ tools. The installer is not signed, so Windows shows a warning the first time you run it.
 
-[Provider setup](./docs/user/install.md#providers) has the steps for each agent. [Install T3 Code](./docs/user/install.md) covers nightly builds, AppImage, WSL, and NixOS.
+</details>
 
-## "Wait, what are you selling me?"
+Welsh Code has only been used on Windows so far. The macOS and Linux code from T3 Code is still here, but untested in this fork.
 
-Nothing. We built T3 Code because we wanted the best possible development experience with agents. We were inspired by existing solutions like the Codex desktop app, Conductor, Claude Desktop and Cursor Glass, but none met our bar.
+## Connect an agent
 
-We wanted something performant, remote-ready, and truly open. If we ever go the wrong direction, we want you to have everything you need to fork the source code and build the tool that you want, under your own name and branding.
+Open **Settings → Providers**, then either choose **Scan for installed apps** or install an agent from its own page. Sign in when it asks. An agent inside Claude Desktop keeps its own sign-in, so you sign in once here too.
+
+## Use it from your phone
+
+The official T3 Code phone app can connect to Welsh Code on the same network. Turn on **Settings → Sharing & access → Network access**, create a link, and scan its code from the app.
+
+## Privacy
+
+Like T3 Code, Welsh Code sends basic usage data to T3 Tools by default. To stop it, go to **Settings → General → Telemetry** and choose **Off**. The [telemetry guide](./docs/user/telemetry.md) explains what is sent.
 
 ## Documentation
 
-- [Install and first run](./docs/user/install.md)
-- [Remote access from a phone or another machine](./docs/user/remote-access.md)
-- [Permission modes](./docs/user/permission-modes.md)
-- [Source control](./docs/user/source-control.md)
-- [Connect outside agents over MCP](./docs/user/outside-agents.md)
-- [FAQ](./docs/user/faq.md)
+The guides in [docs](./docs/README.md) were written for T3 Code. Most still apply, but names, pictures and download links refer to the official app.
 
-[All docs](./docs/README.md) has the full list.
+## Problems
 
-## Contributing
+Welsh Code is a personal project. Please do not report problems with it to the T3 Code team, as they do not maintain it.
 
-We have limited review capacity. Small, focused fixes are the most likely to be merged. Features need an approved discussion first.
+## Licence and credit
 
-- Read [CONTRIBUTING.md](./CONTRIBUTING.md) before you report a bug or open a pull request.
-- Put feature requests in [Ideas](https://github.com/pingdotgg/t3code/discussions/categories/ideas).
-- Build from source with the [development runbook](./docs/operations/00_development.md#first-checkout). The [architecture overview](./docs/internals/01_architecture.md) explains how it works.
-- Get help in [Discord](https://discord.gg/jn4EGJjrvv).
-
-## License
-
-The source code in this repository is licensed under the [MIT License](./LICENSE).
-
-## Trademarks and forks
-
-The MIT license applies **only to the source code**. It does not grant any rights to T3 Tools, Inc.'s trademarks, branding, or trade dress, including the **T3 Code** name, wordmark, logos, and application icons.
-
-If you fork, redistribute, or build on T3 Code's source code:
-
-- **Use your own branding.** Replace the T3 Code name, wordmark, logos, and application icons in any public fork, redistributed build, website, package, or app store listing.
-- **Be explicitly clear that your project is unofficial.** Do not use the T3 Code name, wordmark, logo, or branding in your own projects without making it unmistakably clear that your project is unofficial and not affiliated with or endorsed by T3 Tools, Inc.
-
-Using our name, wordmark, logo, or branding in a way that suggests official status or affiliation is trademark infringement and unlawful. **Any project indicating or implying that it is an official version of T3 Code when it is not will be pursued to the full extent of the law.**
-
-See [TRADEMARK.md](./TRADEMARK.md) for the full trademark and branding policy.
+Welsh Code is built on [T3 Code](https://github.com/pingdotgg/t3code) by T3 Tools, Inc. and its contributors, and is available under the same [MIT License](./LICENSE). That licence covers the source code only. T3 Code's name and logos belong to T3 Tools, Inc.; see [TRADEMARK.md](./TRADEMARK.md).
