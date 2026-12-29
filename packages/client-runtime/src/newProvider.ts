@@ -12,7 +12,7 @@ import {
 import { isProviderAvailable, type ServerProvider } from "@t3tools/contracts/server";
 import type { ServerSettings } from "@t3tools/contracts/settings";
 import { containsSecretReference } from "@t3tools/contracts/settingsSecretValue";
-import type { ProviderClientDefinition } from "@t3tools/provider-core/client";
+import type { ProviderClientDefinition, ProviderPreset } from "@t3tools/provider-core/client";
 import { type M, mSource, msg, type Msg } from "gt-i18n";
 
 import {
@@ -29,7 +29,7 @@ import {
 } from "./environmentForm.ts";
 import { type EnvironmentWriteOutcome, writeToEnvironments } from "./environmentMatrix.ts";
 import type { ArgumentRow } from "./argumentRows.ts";
-import { providerClients } from "./providerClients.ts";
+import { PROVIDER_PRESETS, providerClients } from "./providerClients.ts";
 import {
   applyProviderDraft,
   EMPTY_PROVIDER_DRAFT,
@@ -86,6 +86,8 @@ export interface NewProviderOption extends Pick<
   /** An agent is searched for before the details. */
   readonly searches?: true;
   readonly note?: Msg | string;
+  /** Set for a service that runs on another provider's program. */
+  readonly preset?: ProviderPreset;
 }
 
 const CHATGPT_KEY = "chatgpt";
@@ -101,6 +103,23 @@ const CHATGPT_OPTION: NewProviderOption = {
 /** The providers Add provider offers by name; ACP Registry agents are found by searching. */
 export const NEW_PROVIDER_DEFINITIONS: ReadonlyArray<ProviderClientDefinition> =
   providerClients.definitions.filter(({ driverKind }) => driverKind !== ACP_REGISTRY_DRIVER);
+
+export const presetNote = ({ driverKind }: ProviderPreset): Msg | string =>
+  msg`Runs through ${{ provider: providerName(driverKind) }}, with your own API key`;
+
+const PRESET_OPTIONS: ReadonlyArray<NewProviderOption> = PROVIDER_PRESETS.map((preset) => ({
+  key: preset.key,
+  driverKind: preset.driverKind,
+  label: preset.label,
+  note: presetNote(preset),
+  preset,
+}));
+
+/** What a new instance of a preset starts with. */
+export const presetEnvironment = (
+  preset: ProviderPreset,
+): ReadonlyArray<ProviderInstanceEnvironmentVariable> =>
+  preset.environment.map((variable) => ({ ...variable, sensitive: false }));
 
 const ACP_AGENT_KEY = "acp";
 const ACP_MANUAL_KEY = "acp-manual";
@@ -153,6 +172,7 @@ const newProviderDraft = (
   accentColor: "",
   instanceIdOverride: null,
   config: undefined,
+  ...(option.preset === undefined ? {} : { environment: presetEnvironment(option.preset) }),
 });
 
 /**
@@ -192,10 +212,11 @@ export function newProviderInstanceId(
 export function defaultNewProviderName(
   driver: ProviderDriverKind,
   taken: ReadonlySet<string>,
+  label = providerName(driver),
 ): string {
-  const label = providerName(driver);
-  const id = newProviderInstanceId({ driver, label, instanceIdOverride: null }, taken);
-  return `${label}${id.slice(driver.length).replace("_", " ")}`;
+  const idFor = (ids: ReadonlySet<string>) =>
+    newProviderInstanceId({ driver, label, instanceIdOverride: null }, ids);
+  return `${label}${idFor(taken).slice(idFor(new Set()).length).replace("_", " ")}`;
 }
 
 const INSTANCE_ID_PATTERN = /^[a-zA-Z][a-zA-Z0-9_-]*$/;
@@ -274,7 +295,7 @@ export function newProviderOptions(environments: ReadonlyArray<ProvidersEnvironm
       ])
       .filter(allowed);
   return {
-    featured: options(true),
+    featured: [...options(true), ...PRESET_OPTIONS.filter(allowed)],
     more: options(false),
     agents: ACP_OPTIONS.filter(allowed),
   };
@@ -523,8 +544,9 @@ export function addProviderTo(
   });
 }
 
-const providerName = (driver: ProviderDriverKind) =>
-  providerClients.get(driver)?.label ?? String(driver);
+function providerName(driver: ProviderDriverKind) {
+  return providerClients.get(driver)?.label ?? String(driver);
+}
 
 /** Where the provider is known to be missing, and where nothing has looked yet. */
 function missingProviderPrograms(
@@ -1035,7 +1057,8 @@ export function newProviderView(
   const { texts, secrets, variables } = shown;
   const taken = takenProviderInstanceIds(...ready.map(({ config }) => config.settings));
   // Only the provider's first account goes by the provider's own name.
-  const needsName = !chatGpt && taken.has(defaultInstanceIdForDriver(driver));
+  const needsName =
+    !chatGpt && option.preset === undefined && taken.has(defaultInstanceIdForDriver(driver));
   const draft: NewProviderDraft = {
     ...shown.draft,
     label: shown.named || !needsName ? shown.draft.label : "",
@@ -1098,6 +1121,8 @@ export function newProviderView(
     title: entry.draft.agent?.name ?? resolve(option.label),
     /** The provider's own settings, which a searched agent and a ChatGPT account come with. */
     hasOwnSettings: !chatGpt && option.key !== ACP_AGENT_KEY,
+    /** Works only with a key, so the form asks for it. Others offer theirs once added. */
+    asksForKey: option.preset !== undefined,
     /** A command takes its variables with it. Any other provider gets them on its own page. */
     takesVariables: description?.hasCommandArguments === true,
     /** Adding it downloads the agent first, which can take minutes. */

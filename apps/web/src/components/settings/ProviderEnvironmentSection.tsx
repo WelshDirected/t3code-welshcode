@@ -55,8 +55,8 @@ export function ProviderSignInKeyRow({
   readonly environmentId: EnvironmentId | undefined;
   readonly onChange: (value: string) => SaveResult;
   readonly onSecretChange: (secret: SecretReference | undefined) => SaveResult;
-  /** Goes back to signing in, removing the key if one is set. */
-  readonly onClose: () => SaveResult;
+  /** Goes back to signing in, removing the key if one is set. Without it the key is the only way. */
+  readonly onClose?: () => SaveResult;
 }) {
   const inputId = useId();
   const save = useSaveFeedback();
@@ -88,13 +88,13 @@ export function ProviderSignInKeyRow({
             placeholder={signInKey.placeholder}
             configured={variable?.valueRedacted === true}
             spellCheck={false}
-            autoFocus={variable === undefined}
+            autoFocus={onClose !== undefined && variable === undefined}
             aria-label={signInKey.label}
             sources={secretSources}
             environmentId={environmentId}
             onSecretChange={(secret) => save.track(onSecretChange(secret))}
           />
-          {variable === undefined ? (
+          {onClose === undefined ? null : variable === undefined ? (
             <Button size="sm" variant="ghost" onClick={onClose}>
               <T>Cancel</T>
             </Button>

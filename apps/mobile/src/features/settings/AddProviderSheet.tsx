@@ -65,7 +65,7 @@ import { uuidv4 } from "../../lib/uuid";
 import { serverEnvironment } from "../../state/server";
 import { MatrixListRow } from "./components/EnvironmentMatrix";
 import { FormEnvironments } from "./FormEnvironments";
-import { ProviderConfigSections } from "./ProviderFields";
+import { ProviderConfigSections, providerSignInKeyRow } from "./ProviderFields";
 import { ProviderVariableSections, SecretValueSections } from "./ProviderSecretSheets";
 import { ProviderAccount } from "./ProviderAccount";
 import { AccentSwatches } from "./SettingsProviderRouteScreen";
@@ -470,7 +470,7 @@ function ProviderChoices(props: {
       {props.options.map((option) => (
         <MatrixListRow
           key={option.key}
-          leading={<ProviderIcon provider={option.driverKind} size={22} />}
+          leading={<ProviderIcon provider={option.preset?.key ?? option.driverKind} size={22} />}
           title={m(option.label)}
           note={option.note === undefined ? null : { tone: "muted", text: m(option.note) }}
           {...(option.badgeLabel ? { value: option.badgeLabel } : {})}
@@ -591,6 +591,9 @@ function ProviderDetails(props: {
     );
   }
   const agentUrl = view.agent?.website || view.agent?.repository || null;
+  const key = view.asksForKey
+    ? providerSignInKeyRow({ description, disabled: fixed, onOpenSecret: props.onOpenSecret })
+    : null;
   const notes = [
     fixed ? undefined : view.programNote === null ? undefined : m(view.programNote),
     draft.driver === "claudeAgent" && !fixed
@@ -657,6 +660,7 @@ function ProviderDetails(props: {
               ]}
         </ListSection>
       </View>
+      {key === null ? null : <ListSection footer={key.footer}>{key.row}</ListSection>}
       {agentUrl === null ? null : (
         <ListSection>
           <ListActionRow

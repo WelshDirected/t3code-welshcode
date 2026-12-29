@@ -15,7 +15,7 @@ import { useAppearancePreferences } from "../features/settings/appearance/Appear
 import { AppText as Text } from "./ui/AppText";
 import {
   elevenLabsIcon,
-  getProviderClient,
+  getProviderIcon,
   openRouterIcon,
   xaiIcon,
 } from "@t3tools/client-runtime/provider-clients";
@@ -113,7 +113,7 @@ export function ProviderIcon(props: ProviderIconProps) {
         ? xaiIcon
         : props.provider === "elevenlabs"
           ? elevenLabsIcon
-          : getProviderClient(props.provider)?.icon;
+          : getProviderIcon(props.provider);
   if (packageIcon) {
     const themeFill = (fill: { readonly light: string; readonly dark: string }) =>
       isDarkMode ? fill.dark : fill.light;

@@ -60,7 +60,7 @@ import {
 import { ActionRow, FieldRow, Note, SettingsPage, TextBlock } from "./controls.tsx";
 import { MatrixListRow } from "./EnvironmentMatrix.tsx";
 import { FormEnvironments } from "./FormEnvironments.tsx";
-import { footerOf, providerConfigSections } from "./ProviderFields.tsx";
+import { footerOf, providerConfigSections, providerSignInKeyRow } from "./ProviderFields.tsx";
 import { acpAgentSearchAtom, useProviderAccounts } from "./providers.ts";
 import { AccentSwatches } from "./ProviderScreen.tsx";
 import { providerVariableSections, secretValueSections } from "./ProviderSecretScreens.tsx";
@@ -140,7 +140,7 @@ function ProviderChoices({ id, form, view, environments, saving, change }: Edito
   const row = (option: NewProviderOption) => (
     <MatrixListRow
       key={option.key}
-      leading={<ProviderIcon driver={option.driverKind} size={22} />}
+      leading={<ProviderIcon driver={option.preset?.key ?? option.driverKind} size={22} />}
       title={m(option.label)}
       note={option.note === undefined ? null : { tone: "muted", text: m(option.note) }}
       {...(option.badgeLabel ? { value: option.badgeLabel } : {})}
@@ -364,6 +364,13 @@ function ProviderDetails(
   };
 
   const agentUrl = view.agent?.website || view.agent?.repository || null;
+  const key = view.asksForKey
+    ? providerSignInKeyRow({
+        description,
+        disabled: fixed,
+        onOpenSecret: (setting) => navigation.push("AddProviderSecret", { settingId: setting.id }),
+      })
+    : null;
   const sections: ReadonlyArray<ReactNode> = [
     several && (fixed || environmentProblem !== undefined) ? (
       <EnvironmentChoices key="environments" {...props} />
@@ -433,6 +440,11 @@ function ProviderDetails(
             />,
           ]}
     </GroupedSection>,
+    key === null ? null : (
+      <GroupedSection key="sign-in-key" {...(key.footer ? { footer: key.footer } : {})}>
+        {key.row}
+      </GroupedSection>
+    ),
     agentUrl === null ? null : (
       <GroupedSection key="about">
         <ActionRow

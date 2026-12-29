@@ -39,7 +39,7 @@ import {
   type EnvironmentConnectionPresentation,
 } from "./connection/index.ts";
 import { thrownErrorMessage } from "./errors/index.ts";
-import { providerClients } from "./providerClients.ts";
+import { providerClients, providerInstanceKey } from "./providerClients.ts";
 import { providerEnvironmentWithoutNames } from "./providerEnvironmentVariables.ts";
 import { deriveProviderSettingsFields, packageFieldText } from "./providerSettingsForm.ts";
 import { getProviderInstanceSummary, installedProviderVersion } from "./providerStatus.ts";
@@ -676,8 +676,7 @@ export function describeProviderInstance(
     projectIds,
     config.environment.capabilities.projectProviderInstanceOverrides === true,
   );
-  const key = definition?.signInKey;
-  const environmentFieldNames = new Set(key === undefined ? [] : [key.name]);
+  const { signInKey: key, environmentFieldNames } = providerInstanceKey(instance);
   return {
     row,
     instance,

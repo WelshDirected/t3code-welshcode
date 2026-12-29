@@ -16,6 +16,18 @@ T3 Code detects your installed version automatically. OpenCode 1.x has **Limited
 - **External server**: Set **Server URL** and password in provider settings (does not forward local `OPENCODE_SERVER_PASSWORD`).
 - **Updating a local service**: When **Server URL** points to a local OpenCode background service (using its exact host/port—`127.0.0.1` for `0.0.0.0`, `[::1]` for `[::]`, not `localhost`), T3 Code upgrades the CLI and restarts the service (interrupting active turns; configure service env vars with `opencode service set env <name> <value>`). Other external servers must be restarted manually.
 
+## NVIDIA models
+
+OpenCode can run the models NVIDIA hosts. Welsh Code sets this up for you:
+
+1. Install OpenCode (`npm install -g @opencode/cli`).
+2. Create an API key at [build.nvidia.com](https://build.nvidia.com).
+3. Go to **Settings → Providers → Add provider**, choose **NVIDIA**, and paste the key.
+
+The provider lists only NVIDIA models and is separate from any other OpenCode provider you add. Welsh Code stores the key on the computer that runs it.
+
+If a message fails with **401** and "Invalid JWT serialization", NVIDIA rejected the key. Check that you copied all of it and that your NVIDIA account can use its public API endpoints.
+
 ## Compaction, approvals, and catalog refresh
 
 - **Compaction**: Send `/compact` manually, or configure `compaction` (`auto`, `buffer`, `keep.tokens`) in `opencode.json` on OpenCode 2.

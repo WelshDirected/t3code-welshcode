@@ -56,6 +56,17 @@ export interface ProviderClientDefinition {
   readonly nativeCommandsShadowSkills?: boolean;
 }
 
+/** A model service offered by name in Add provider, which runs on another provider's program. */
+export interface ProviderPreset {
+  readonly key: string;
+  readonly driverKind: ProviderDriverKind;
+  readonly label: string;
+  readonly icon: ProviderIcon;
+  readonly signInKey: ProviderSignInKey;
+  /** Marks an instance as this preset's, and limits the program to the service's models. */
+  readonly environment: ReadonlyArray<{ readonly name: string; readonly value: string }>;
+}
+
 export function defineProviderClient<const Definition extends ProviderClientDefinition>(
   definition: Definition,
 ): Definition {

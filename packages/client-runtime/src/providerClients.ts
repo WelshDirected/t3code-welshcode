@@ -1,14 +1,23 @@
-import { isProviderDriverKind, ProviderDriverKind } from "@t3tools/contracts/providerInstance";
+import {
+  isProviderDriverKind,
+  ProviderDriverKind,
+  type ProviderInstanceConfig,
+} from "@t3tools/contracts/providerInstance";
 import { AntigravitySettings, ClaudeSettings, CodexSettings } from "@t3tools/contracts/settings";
 import { acpRegistryClient } from "@t3tools/provider-acp-registry/client";
-import { makeProviderClientRegistry, type ProviderIcon } from "@t3tools/provider-core/client";
+import {
+  makeProviderClientRegistry,
+  type ProviderIcon,
+  type ProviderPreset,
+  type ProviderSignInKey,
+} from "@t3tools/provider-core/client";
 import { modelShortName } from "@t3tools/provider-core/modelShortName";
 import { copilotClient } from "@t3tools/provider-copilot/client";
 import { cursorClient } from "@t3tools/provider-cursor/client";
 import { fxClient } from "@t3tools/provider-fx/client";
 import { kiroClient } from "@t3tools/provider-kiro/client";
 import { museClient } from "@t3tools/provider-muse/client";
-import { openCodeClient } from "@t3tools/provider-opencode/client";
+import { nvidiaPreset, openCodeClient } from "@t3tools/provider-opencode/client";
 import { piClient } from "@t3tools/provider-pi/client";
 
 // OpenRouter's Ink and Cloud glyphs from https://openrouter.ai/brand.
@@ -75,6 +84,42 @@ export const providerClients = makeProviderClientRegistry([
   piClient,
   acpRegistryClient,
 ]);
+
+/** Model services Add provider offers by name. Each runs on another provider's program. */
+export const PROVIDER_PRESETS: ReadonlyArray<ProviderPreset> = [nvidiaPreset];
+
+export const providerPresetOf = ({
+  driver,
+  environment = [],
+}: Pick<ProviderInstanceConfig, "driver" | "environment">): ProviderPreset | undefined =>
+  PROVIDER_PRESETS.find(
+    (preset) =>
+      preset.driverKind === driver &&
+      preset.environment.every(({ name, value }) =>
+        environment.some((variable) => variable.name === name && variable.value === value),
+      ),
+  );
+
+/** The key an instance can use, and the variables its page has no row for because it sets them. */
+export function providerInstanceKey(
+  instance: Pick<ProviderInstanceConfig, "driver" | "environment">,
+): {
+  readonly signInKey: ProviderSignInKey | undefined;
+  readonly environmentFieldNames: ReadonlySet<string>;
+} {
+  const preset = providerPresetOf(instance);
+  const signInKey = preset?.signInKey ?? providerClients.get(instance.driver)?.signInKey;
+  return {
+    signInKey,
+    environmentFieldNames: new Set([
+      ...(signInKey === undefined ? [] : [signInKey.name]),
+      ...(preset?.environment ?? []).map(({ name }) => name),
+    ]),
+  };
+}
+
+export const getProviderIcon = (provider: string | null | undefined): ProviderIcon | undefined =>
+  getProviderClient(provider)?.icon ?? PROVIDER_PRESETS.find(({ key }) => key === provider)?.icon;
 
 export function getProviderClient(driver: string | null | undefined) {
   return isProviderDriverKind(driver) ? providerClients.get(driver) : undefined;

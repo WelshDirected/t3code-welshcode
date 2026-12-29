@@ -22,6 +22,7 @@ import {
   missingProviderProgram,
   signInKeyText,
 } from "@t3tools/client-runtime/provider-instance-settings";
+import { providerInstanceKey } from "@t3tools/client-runtime/provider-clients";
 import { providerModelsForDisplay } from "@t3tools/client-runtime/provider-models";
 import type { AcpRegistryUrlAuthAction } from "@t3tools/contracts/acpRegistry";
 import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
@@ -292,11 +293,12 @@ export function ProviderInstanceDetail({
   const readsUsage = Object.values(PROVIDER_PRESENTATION).some(
     (presentation) => presentation.driverKind === instance.driver,
   );
-  const signInKey = driverOption?.signInKey && signInKeyText(driverOption.signInKey, m);
+  const instanceKey = providerInstanceKey(instance);
+  const signInKey = instanceKey.signInKey && signInKeyText(instanceKey.signInKey, m);
   const keyVariable =
     signInKey && readProviderEnvironmentVariable(instance.environment, signInKey.name);
   const [enteringKey, setEnteringKey] = useState(false);
-  const environmentFieldNames = new Set(signInKey ? [signInKey.name] : []);
+  const { environmentFieldNames } = instanceKey;
   const updateEnvironment = (environment: ReadonlyArray<ProviderInstanceEnvironmentVariable>) =>
     onUpdate(withProviderEnvironment(instance, environment));
   const nameSave = useSaveFeedback();

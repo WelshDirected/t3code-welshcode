@@ -10,11 +10,19 @@ import {
   newProviderInstanceId,
   newProviderInstanceIdProblem,
   newProviderNameProblem,
+  presetEnvironment,
+  presetNote,
   takenProviderInstanceIds,
 } from "@t3tools/client-runtime/new-provider";
+import { PROVIDER_PRESETS, providerPresetOf } from "@t3tools/client-runtime/provider-clients";
+import {
+  nextProviderEnvironmentWithFieldSecret,
+  nextProviderEnvironmentWithFieldValue,
+} from "@t3tools/client-runtime/provider-environment-variables";
 import {
   deriveProviderInstanceRows,
   managedInstanceLocks,
+  signInKeyText,
 } from "@t3tools/client-runtime/provider-instance-settings";
 import { deriveProviderSettingsFields } from "@t3tools/client-runtime/provider-settings-form";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
@@ -27,7 +35,7 @@ import {
   ProviderInstanceId,
   type ProviderInstanceEnvironmentVariable,
 } from "@t3tools/contracts/providerInstance";
-import type { ProviderClientDefinition } from "@t3tools/provider-core/client";
+import type { ProviderPreset } from "@t3tools/provider-core/client";
 import * as Schema from "effect/Schema";
 import { T, useGT, useMessages, Var } from "gt-react";
 import { CheckIcon, ChevronRightIcon, ExternalLinkIcon } from "lucide-react";
@@ -58,7 +66,11 @@ import { AddManagedCodexAccountDialog } from "./CodexSetupSection";
 import { MultipleAccountsNote } from "./MultipleAccountsNote";
 import { ProviderAccentColorPicker } from "./ProviderAccentColorPicker";
 import { providerClients } from "./providerDriverMeta";
-import { ProviderEnvironmentSection } from "./ProviderEnvironmentSection";
+import {
+  ProviderEnvironmentSection,
+  ProviderSignInKeyRow,
+  readProviderEnvironmentVariable,
+} from "./ProviderEnvironmentSection";
 import { ProviderSettingsForm } from "./ProviderSettingsForm";
 import { ProviderWizardAuthenticationStep } from "./ProviderWizardAuthenticationStep";
 import { useSecretSources } from "./SecretSourceInput";
@@ -68,9 +80,33 @@ import { SettingsRow } from "./settingsLayout";
 const CODEX_DRIVER_KIND = ProviderDriverKind.make("codex");
 const ACP_DRIVER_KIND = ProviderDriverKind.make("acpRegistry");
 const ACP_DEFINITION = providerClients.get(ACP_DRIVER_KIND)!;
-const PROVIDER_OPTIONS = [
-  ...NEW_PROVIDER_DEFINITIONS.filter((option) => option.featured !== false),
-  ...NEW_PROVIDER_DEFINITIONS.filter((option) => option.featured === false),
+interface ProviderOption {
+  /** Its driver, or the name of a preset. The icons go by either. */
+  readonly key: ProviderDriverKind;
+  readonly driverKind: ProviderDriverKind;
+  readonly label: string;
+  readonly badgeLabel?: string | undefined;
+  readonly preset?: ProviderPreset;
+}
+
+const definitionOptions = (featured: boolean) =>
+  NEW_PROVIDER_DEFINITIONS.filter((option) => (option.featured !== false) === featured).map(
+    ({ driverKind, label, badgeLabel }): ProviderOption => ({
+      key: driverKind,
+      driverKind,
+      label,
+      badgeLabel,
+    }),
+  );
+const PROVIDER_OPTIONS: ReadonlyArray<ProviderOption> = [
+  ...definitionOptions(true),
+  ...PROVIDER_PRESETS.map((preset) => ({
+    key: ProviderDriverKind.make(preset.key),
+    driverKind: preset.driverKind,
+    label: preset.label,
+    preset,
+  })),
+  ...definitionOptions(false),
 ];
 
 /** The agent form's fields that must be filled in, apart from the ones that go under Advanced. */
@@ -86,14 +122,18 @@ const ACP_ID_ADVANCED_FORM = pickAcpFields("commandPath", "authMethodId");
 
 /** What is being added: a built-in provider, or one of the three ways to add another agent. */
 type Choice =
-  | { readonly kind: "provider"; readonly driver: ProviderDriverKind }
+  | {
+      readonly kind: "provider";
+      readonly driver: ProviderDriverKind;
+      readonly preset?: ProviderPreset | undefined;
+    }
   | { readonly kind: "agent"; readonly agent: AcpRegistrySearchAgent }
   | { readonly kind: "command" }
   | { readonly kind: "agentId" };
 
 const choiceKey = (choice: Choice): string =>
   choice.kind === "provider"
-    ? choice.driver
+    ? (choice.preset?.key ?? choice.driver)
     : choice.kind === "agent"
       ? `agent:${choice.agent.id}`
       : choice.kind;
@@ -118,7 +158,7 @@ const newDraft = (choice: Choice): Draft => ({
       : choice.kind === "command"
         ? { source: "local", commandArgs: [] }
         : undefined,
-  environment: [],
+  environment: choice.kind === "provider" && choice.preset ? presetEnvironment(choice.preset) : [],
 });
 
 function ProviderOptionGrid({
@@ -128,7 +168,7 @@ function ProviderOptionGrid({
   disabled,
   onValueChange,
 }: {
-  readonly options: ReadonlyArray<ProviderClientDefinition>;
+  readonly options: ReadonlyArray<ProviderOption>;
   readonly added: ReadonlySet<string>;
   readonly value: ProviderDriverKind | null;
   readonly disabled: boolean;
@@ -147,12 +187,12 @@ function ProviderOptionGrid({
     >
       {options.map((option) => (
         <RadioPrimitive.Root
-          key={option.driverKind}
-          value={option.driverKind}
+          key={option.key}
+          value={option.key}
           className="relative flex min-h-11 cursor-pointer items-center gap-3 rounded-lg bg-card px-3 py-2 text-left text-muted-foreground outline-none ring-1 ring-black/5 hover:bg-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-checked:bg-primary/8 data-checked:text-foreground data-checked:ring-2 data-checked:ring-inset data-checked:ring-primary data-checked:hover:bg-primary/8 dark:bg-white/3 dark:ring-white/5 dark:hover:bg-white/5 dark:data-checked:bg-primary/15 dark:data-checked:ring-primary dark:data-checked:hover:bg-primary/15"
         >
           <ProviderInstanceIcon
-            driverKind={option.driverKind}
+            driverKind={option.key}
             displayName={option.label}
             iconClassName="size-4"
           />
@@ -164,7 +204,7 @@ function ProviderOptionGrid({
               {option.badgeLabel}
             </Badge>
           ) : null}
-          {added.has(option.driverKind) ? (
+          {added.has(option.key) ? (
             <span className="text-xs text-muted-foreground">
               {gt({ context: "provider is already set up" })`Added`}
             </span>
@@ -307,19 +347,31 @@ export function AddProviderInstanceDialog({
   );
   const agentsAllowed = isManagedDriverAllowed(managedPolicy, ACP_DRIVER_KIND);
   const addedDrivers = new Set<string>(
-    deriveProviderInstanceRows(settings, serverProviders).map((row) => row.driver),
+    deriveProviderInstanceRows(settings, serverProviders).map((row) =>
+      row.explicitInstance === undefined
+        ? row.driver
+        : (providerPresetOf(row.explicitInstance)?.key ?? row.driver),
+    ),
   );
 
   const [step, setStep] = useState(0);
-  const [choice, setChoice] = useState<Choice>(() => ({
-    kind: "provider",
-    driver:
-      (options.find((option) => !addedDrivers.has(option.driverKind)) ?? options[0])?.driverKind ??
-      CODEX_DRIVER_KIND,
-  }));
+  const choiceOf = (optionKey: string): Choice => {
+    const option = options.find((entry) => entry.key === optionKey);
+    return {
+      kind: "provider",
+      driver: option?.driverKind ?? CODEX_DRIVER_KIND,
+      preset: option?.preset,
+    };
+  };
+  const [choice, setChoice] = useState<Choice>(() =>
+    choiceOf(
+      (options.find((option) => !addedDrivers.has(option.key)) ?? options[0])?.key ??
+        CODEX_DRIVER_KIND,
+    ),
+  );
   // The tile Back returns to after an agent was opened from the list below the tiles.
-  const [selectedDriver, setSelectedDriver] = useState(
-    choice.kind === "provider" ? choice.driver : CODEX_DRIVER_KIND,
+  const [selectedOption, setSelectedOption] = useState(() =>
+    ProviderDriverKind.make(choiceKey(choice)),
   );
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [codexAccount, setCodexAccount] = useState<"cli" | "chatgpt">("cli");
@@ -349,6 +401,8 @@ export function AddProviderInstanceDialog({
   const key = choiceKey(choice);
   const driver = choice.kind === "provider" ? choice.driver : ACP_DRIVER_KIND;
   const definition = providerClients.get(driver) ?? ACP_DEFINITION;
+  const preset = choice.kind === "provider" ? choice.preset : undefined;
+  const presetKey = preset && signInKeyText(preset.signInKey, m);
   const draft = drafts[key] ?? newDraft(choice);
   const updateDraft = (patch: Partial<Draft>) => {
     setSaveError(null);
@@ -361,7 +415,7 @@ export function AddProviderInstanceDialog({
   const taken = takenProviderInstanceIds(settings);
   const suggestedLabel =
     choice.kind === "provider"
-      ? defaultNewProviderName(driver, taken)
+      ? defaultNewProviderName(driver, taken, preset?.label)
       : choice.kind === "agent"
         ? choice.agent.name
         : "";
@@ -370,7 +424,9 @@ export function AddProviderInstanceDialog({
     {
       driver,
       // The suggestion already carries the free number, which the ID would otherwise repeat.
-      label: draft.label ?? (choice.kind === "provider" ? definition.label : suggestedLabel),
+      label:
+        draft.label ??
+        (choice.kind === "provider" ? (preset?.label ?? definition.label) : suggestedLabel),
       instanceIdOverride: draft.instanceIdOverride,
     },
     taken,
@@ -517,7 +573,7 @@ export function AddProviderInstanceDialog({
 
   const choiceName =
     choice.kind === "provider"
-      ? definition.label
+      ? (preset?.label ?? definition.label)
       : choice.kind === "agent"
         ? choice.agent.name
         : choice.kind === "command"
@@ -579,7 +635,7 @@ export function AddProviderInstanceDialog({
                 onStepChange={(next) => {
                   if (next === step) return;
                   if (next === 0) goBack();
-                  else openDetails({ kind: "provider", driver: selectedDriver });
+                  else openDetails(choiceOf(selectedOption));
                 }}
               />
             </WizardHeader>
@@ -591,9 +647,9 @@ export function AddProviderInstanceDialog({
                     <ProviderOptionGrid
                       options={options}
                       added={addedDrivers}
-                      value={selectedDriver}
+                      value={selectedOption}
                       disabled={isPreparingAgent}
-                      onValueChange={(value) => setSelectedDriver(ProviderDriverKind.make(value))}
+                      onValueChange={(value) => setSelectedOption(ProviderDriverKind.make(value))}
                     />
                   ) : null}
                   {agentsAllowed ? (
@@ -643,6 +699,9 @@ export function AddProviderInstanceDialog({
                   />
                 ) : null}
                 <MultipleAccountsNote environmentId={environmentId} driver={driver} />
+                {preset ? (
+                  <p className="text-sm text-muted-foreground">{m(presetNote(preset))}</p>
+                ) : null}
 
                 {usesChatGpt ? null : (
                   <>
@@ -680,6 +739,42 @@ export function AddProviderInstanceDialog({
                           />
                         }
                       />
+                      {presetKey ? (
+                        <ProviderSignInKeyRow
+                          signInKey={presetKey}
+                          variable={readProviderEnvironmentVariable(
+                            draft.environment,
+                            presetKey.name,
+                          )}
+                          managedReason={
+                            driverLocks?.wholeEnvironment ||
+                            driverLocks?.environmentNames.has(presetKey.name)
+                              ? driverLocks.reason
+                              : undefined
+                          }
+                          readOnly={!canManageProviders}
+                          secretSources={secretSources}
+                          environmentId={environmentId}
+                          onChange={(value) =>
+                            updateDraft({
+                              environment: nextProviderEnvironmentWithFieldValue(
+                                draft.environment,
+                                presetKey,
+                                value,
+                              ),
+                            })
+                          }
+                          onSecretChange={(secret) =>
+                            updateDraft({
+                              environment: nextProviderEnvironmentWithFieldSecret(
+                                draft.environment,
+                                presetKey,
+                                secret,
+                              ),
+                            })
+                          }
+                        />
+                      ) : null}
                       {choice.kind === "command" || choice.kind === "agentId" ? (
                         // The problem goes under the command, above its arguments.
                         <div
@@ -863,7 +958,7 @@ export function AddProviderInstanceDialog({
                   key="next"
                   size="sm"
                   disabled={isPreparingAgent}
-                  onClick={() => openDetails({ kind: "provider", driver: selectedDriver })}
+                  onClick={() => openDetails(choiceOf(selectedOption))}
                 >
                   <T>Next</T>
                 </Button>

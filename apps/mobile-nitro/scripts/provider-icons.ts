@@ -6,7 +6,11 @@
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 
-import { openRouterIcon, providerClients } from "@t3tools/client-runtime/provider-clients";
+import {
+  openRouterIcon,
+  PROVIDER_PRESETS,
+  providerClients,
+} from "@t3tools/client-runtime/provider-clients";
 
 type Icon = {
   readonly viewBox: string;
@@ -54,6 +58,8 @@ const icons = new Map<string, Icon>([
 for (const client of providerClients.definitions) {
   if (client.icon && !icons.has(client.driverKind)) icons.set(client.driverKind, client.icon);
 }
+
+for (const { key, icon } of PROVIDER_PRESETS) icons.set(key, icon);
 
 function svg(icon: Icon, scheme: "light" | "dark"): string {
   const defs = icon.paths.flatMap((path, index) =>
