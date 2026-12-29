@@ -4798,6 +4798,8 @@
   "c8b554791f39f200": [["title"], " ", ["before"], " → ", ["after"], " tokens"],
   "be8f34b3eb795bd9": "Não foi possível carregar o trabalho. Clique para tentar novamente.",
   "af6bc7ae73374c91": "Carregando o histórico de trabalho",
+  "663688efa90eeeae": "Ir para a falha",
+  "0ffa93f1864a8f8f": ["Ir para a falha (", ["count"], ")"],
   "015a485547489ae6": "Nenhuma mensagem ainda",
   "70267e0b78c1df51": "Envie uma mensagem para iniciar a conversa.",
   "34cd7ecdba15034c": "Contexto compactado",
@@ -5324,6 +5326,8 @@
       }
     ]
   ],
+  "653692a820450798": [["passed"], " de ", ["total"], " aprovados"],
+  "6deb6151891c2fbf": [["passed"], " aprovados"],
   "61cb4cc74afdeddd": ["Código de saída ", ["code"]],
   "6c7a46304d5a10a9": ["Limite de uso atingido. Tente novamente após ", ["resetTime"], "."],
   "1879b8ed43369156": "Limite de uso atingido.",
@@ -5417,6 +5421,7 @@
   "9a96cfddf03ad9f6": "Imagem da saída da ferramenta",
   "518ab3d00c796a64": "Resultado da pesquisa",
   "772c8a1e8bbce185": ["saída ", { "i": 1, "v": "v" }],
+  "2b81a1785a811cc2": "Executar novamente",
   "55b936e3014e16c8": "Abrir diff",
   "0a669d9783403000": "Abrir diff",
   "61ec59d311a6d89f": "Na fila",

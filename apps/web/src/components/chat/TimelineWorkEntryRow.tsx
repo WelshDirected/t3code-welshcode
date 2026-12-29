@@ -66,7 +66,12 @@ import * as Atom from "effect/reactivity/Atom";
 import { environmentPresentations } from "../../state/presentation";
 import { useLinkedEnvironments } from "../../state/peerLinks";
 import { useTurnItemDetail } from "../../state/queries";
-import { workEntryDisplayLabel, workEntryReadOutput } from "./MessagesTimeline.logic";
+import {
+  workEntryDisplayLabel,
+  workEntryReadOutput,
+  workEntryIsFailedStep,
+} from "./MessagesTimeline.logic";
+import { rerunCommand } from "./rerunCommand";
 import { cn } from "~/lib/utils";
 import { textDirection } from "~/textDirection";
 import type { MessageResolver } from "~/i18n/messages";
@@ -77,6 +82,7 @@ import { SubagentNotificationLink } from "./V2LifecycleRow";
 import {
   TimelineRowCtx,
   TimelineRowActivityCtx,
+  TimelineJumpCtx,
   WorkGroupViewCtx,
   type TimelineRow,
   type TimelineWorkEntry,
@@ -132,9 +138,18 @@ function ToolStepOutcome({
       ? { added: item.additions ?? 0, removed: item.deletions ?? 0 }
       : null;
   const exitCode = item?.type === "command_execution" ? item.exitCode : undefined;
+  const tests = item?.type === "command_execution" ? item.testResults : undefined;
   return (
     <span className="flex shrink-0 items-baseline gap-3 text-xs leading-6 tabular-nums">
-      {failed ? (
+      {tests ? (
+        <span
+          className={tests.failed > 0 ? "text-destructive-foreground" : "text-success-foreground"}
+        >
+          {tests.failed > 0
+            ? gt`${{ passed: tests.passed }} of ${{ total: tests.passed + tests.failed }} passed`
+            : gt({ context: "tests" })`${{ passed: tests.passed }} passed`}
+        </span>
+      ) : failed ? (
         <span className="text-destructive-foreground">
           {exitCode ? gt`Exit code ${{ code: exitCode }}` : gt({ context: "check status" })`Failed`}
         </span>
@@ -493,6 +508,13 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
   const expandedEntries =
     groupView?.state.expandedEntries ?? ctx.workGroupViewState.expandedEntries;
   const [expanded, setExpanded] = useState(() => expandedEntries.has(workEntry.id));
+  const jump = use(TimelineJumpCtx);
+  const jumpNonce = jump?.entryId === workEntry.id ? jump.nonce : 0;
+  const [openedForJump, setOpenedForJump] = useState(jumpNonce);
+  if (openedForJump !== jumpNonce) {
+    setOpenedForJump(jumpNonce);
+    if (jumpNonce > 0) setExpanded(true);
+  }
   const syncLayout = useSyncLayout();
   const labelRef = useRef<HTMLSpanElement>(null);
   const [labelCutOff, setLabelCutOff] = useState(false);
@@ -795,6 +817,15 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
       }
     : undefined;
 
+  const { onRunShellCommand } = ctx;
+  const commandToRepeat =
+    item?.type === "command_execution" && workEntry.toolLifecycleStatus !== "inProgress"
+      ? rerunCommand(item.input, ctx.windowsHost === true)
+      : null;
+  const onRunAgain =
+    onRunShellCommand && commandToRepeat !== null
+      ? () => onRunShellCommand(commandToRepeat)
+      : undefined;
   // Notices, warnings and app icons say more than a dot, so those rows keep their icon.
   const showsStepDot =
     !isReasoning &&
@@ -802,7 +833,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
     !showWarningIndicator &&
     !showDestructiveRowStyle &&
     entryToolIcon === undefined;
-  const stepState = showFailedIndicator
+  const stepState = workEntryIsFailedStep(workEntry)
     ? "failed"
     : workEntry.toolLifecycleStatus === "inProgress"
       ? "running"
@@ -819,6 +850,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
   return (
     <WorkLogRow
       data-work-entry-id={workEntry.id}
+      data-jump-target={jumpNonce > 0 ? "" : undefined}
       data-v2-item-type={workEntry.projectedItem?.item.type}
       data-v2-item-visibility={workEntry.projectedItem?.visibility}
       onClick={
@@ -1057,6 +1089,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
               onImageExpand={expandImage}
               source={ctx.turnItemSource}
               rowLabel={previewText}
+              onRunAgain={onRunAgain}
             />
           ) : showsPlainToolOutput && workEntry.projectedItem ? (
             <FetchedToolOutput

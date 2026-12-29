@@ -126,6 +126,7 @@ import {
   type MessagesTimelineRow,
   type TimelineLatestRun,
   timelineEntryRunId,
+  isWorkGroupId,
 } from "./MessagesTimeline.logic";
 import { type ThreadFindMatch } from "./threadFind";
 import { useThreadFindNavigation } from "./useThreadFindNavigation";
@@ -137,12 +138,15 @@ import { cn } from "~/lib/utils";
 import { type TimestampFormat } from "@t3tools/contracts/settings";
 import { TimelineSystemDivider } from "./TimelineSystemDivider";
 
+import { Button } from "../ui/button";
 import { TimelineMinimap } from "./TimelineMinimap";
 import {
   type TimelineRowSharedState,
   type TimelineRowActivityState,
   TimelineRowCtx,
   TimelineRowActivityCtx,
+  TimelineJumpCtx,
+  type TimelineJump,
   type WorkGroupViewState,
   type TimelineRow,
 } from "./timelineRowContext";
@@ -619,6 +623,19 @@ const ConversationTimeline = memo(function ConversationTimeline({
     if (staysOpen) setClosedLatestRunIds((closed) => new Set(closed).add(runId));
     setRunFolds((folds) => toggleRunFold(folds, runId));
   };
+  const [jump, setJump] = useState<TimelineJump | null>(null);
+  const jumpedNonceRef = useRef(0);
+  const onJumpToFailure = (runId: RunId, failedEntryIds: ReadonlyArray<string>) => {
+    const current = jump === null ? -1 : failedEntryIds.indexOf(jump.entryId);
+    const entryId = failedEntryIds[(current + 1) % failedEntryIds.length];
+    if (entryId === undefined) return;
+    navigateTimeline();
+    setRunFolds((folds) => expandRunFold(folds, runId));
+    // Tool groups start open, so this set holds the ones the reader closed.
+    setExpandedWorkGroupIds((closed) => new Set([...closed].filter((id) => !isWorkGroupId(id))));
+    workGroupViewState.expandedEntries.add(entryId);
+    setJump({ entryId, nonce: (jump?.nonce ?? 0) + 1 });
+  };
   const onToggleWorkGroup = (groupId: string, anchorKey: string) => {
     preserveDisclosurePosition(anchorKey, true);
     setExpandedWorkGroupIds((existing) => {
@@ -835,6 +852,21 @@ const ConversationTimeline = memo(function ConversationTimeline({
     });
   }
   const insetSettling = insetShrink.rows === rows;
+  // The step's row can exist only once its turn has opened, or its deferred work has loaded.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- scrolls the list to the jumped-to step once its row is there
+  useEffect(() => {
+    if (jump === null || jumpedNonceRef.current === jump.nonce) return;
+    const index = rows.findIndex(
+      (row) => row.kind === "work" && row.groupedEntries.some((entry) => entry.id === jump.entryId),
+    );
+    if (index === -1) return;
+    jumpedNonceRef.current = jump.nonce;
+    void listRef.current?.scrollToIndex({
+      index,
+      animated: false,
+      viewOffset: TIMELINE_MINIMAP_TARGET_OFFSET,
+    });
+  }, [jump, rows, listRef]);
   const readAloudSettings = useClientSettings((settings) => settings.readAloud);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Lends the read-aloud player a way back to a reply that virtualization unmounted.
   useEffect(
@@ -1581,6 +1613,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
     workflowOpening,
     onForkFromRun,
     onToggleTurnFold,
+    onJumpToFailure,
     onToggleAttemptFold,
     onToggleWorkGroup,
     onToggleWorkEntry,
@@ -1857,23 +1890,25 @@ const ConversationTimeline = memo(function ConversationTimeline({
       : null;
   const renderItem = ({ item }: { item: MessagesTimelineRow }) => (
     <TimelineRowCtx value={sharedState}>
-      {gapControls(item.id)}
-      <div
-        className="messages-timeline-row-frame"
-        onPlayCapture={(event) => onAudioPlaybackChange(item.id, event)}
-        onPauseCapture={(event) => onAudioPlaybackChange(item.id, event)}
-        onEndedCapture={(event) => onAudioPlaybackChange(item.id, event)}
-      >
+      <TimelineJumpCtx value={jump}>
+        {gapControls(item.id)}
         <div
-          // An HTML preview can run wider than this lane, which stays the chat column's width.
-          className={cn("chat-content-lane", item.kind !== "html-render" && "overflow-x-clip")}
-          data-timeline-root="true"
+          className="messages-timeline-row-frame"
+          onPlayCapture={(event) => onAudioPlaybackChange(item.id, event)}
+          onPauseCapture={(event) => onAudioPlaybackChange(item.id, event)}
+          onEndedCapture={(event) => onAudioPlaybackChange(item.id, event)}
         >
-          <AudioPreviewUnmountContext value={onAudioUnmount}>
-            <TimelineRowContent row={item} />
-          </AudioPreviewUnmountContext>
+          <div
+            // An HTML preview can run wider than this lane, which stays the chat column's width.
+            className={cn("chat-content-lane", item.kind !== "html-render" && "overflow-x-clip")}
+            data-timeline-root="true"
+          >
+            <AudioPreviewUnmountContext value={onAudioUnmount}>
+              <TimelineRowContent row={item} />
+            </AudioPreviewUnmountContext>
+          </div>
         </div>
-      </div>
+      </TimelineJumpCtx>
     </TimelineRowCtx>
   );
   const listExtraData = {
@@ -2448,6 +2483,7 @@ function WorkHistorySkeleton() {
 
 function TurnFoldTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "turn-fold" }> }) {
   const ctx = use(TimelineRowCtx);
+  const gt = useGT();
   const { loading, error, toggle } = useDeferredWorkLoading(row, () =>
     ctx.onToggleTurnFold(row.runId),
   );
@@ -2462,6 +2498,18 @@ function TurnFoldTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "turn-
           agents={row.agents}
           label={error ? `${row.label} · ${error}` : row.label}
         />
+        {row.failedEntryIds.length > 0 ? (
+          <Button
+            size="micro"
+            variant="ghost-muted"
+            onClick={() => ctx.onJumpToFailure(row.runId, row.failedEntryIds)}
+          >
+            <CircleAlertIcon aria-hidden className="text-destructive-foreground" />
+            {row.failedEntryIds.length === 1
+              ? gt`Jump to failure`
+              : gt`Jump to failure (${{ count: row.failedEntryIds.length }})`}
+          </Button>
+        ) : null}
         <TimelineRowTimestamp
           createdAt={row.createdAt}
           timestampFormat={ctx.timestampFormat}

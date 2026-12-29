@@ -19,7 +19,16 @@ import { observeResize } from "~/lib/observeResize";
 import { tickTextContent } from "~/lib/tickTextContent";
 import { observeVisibleAnimation } from "../../lib/visibleAnimation";
 import { T, useGT, useMessages, plural, part } from "gt-react";
-import { memo, use, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import {
+  memo,
+  use,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { LegendList, type LegendListRef } from "@legendapp/list/react";
 import { workEntryDisplayIndicatesToolFailure } from "../../session-logic";
 import ChatMarkdown from "../ChatMarkdown";
@@ -44,6 +53,7 @@ import { type TimestampFormat } from "@t3tools/contracts/settings";
 import {
   TimelineRowCtx,
   TimelineRowActivityCtx,
+  TimelineJumpCtx,
   WorkGroupViewCtx,
   type WorkGroupViewedImage,
   type TimelineWorkEntry,
@@ -213,6 +223,19 @@ function ExpandedWorkGroupEntries({
         shouldFollowWorkGroupAppend(appendState.entries, entries, fades.bottom ? Infinity : 0),
     });
   }
+
+  const jump = use(TimelineJumpCtx);
+  const jumpIndex = jump === null ? -1 : entries.findIndex(({ id }) => id === jump.entryId);
+  const jumpNonce = jumpIndex === -1 ? 0 : (jump?.nonce ?? 0);
+  const scrollToJump = useEffectEvent(() => {
+    void listRef.current?.scrollToIndex({ index: jumpIndex, animated: false });
+  });
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- scrolls this group's own list to the step "Jump to failure" picked
+  useEffect(() => {
+    if (jumpNonce === 0) return;
+    const frame = requestAnimationFrame(() => scrollToJump());
+    return () => cancelAnimationFrame(frame);
+  }, [jumpNonce]);
 
   const viewedImages = useWorkGroupViewedImages(groupedEntries);
   const groupView = {

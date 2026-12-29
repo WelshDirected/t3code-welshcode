@@ -4592,6 +4592,8 @@
   "c8b554791f39f200": [["title"], " ", ["before"], " → ", ["after"], " token"],
   "be8f34b3eb795bd9": "Kunde inte läsa in arbetet. Klicka för att försöka igen.",
   "af6bc7ae73374c91": "Läser in arbetshistorik",
+  "663688efa90eeeae": "Gå till felet",
+  "0ffa93f1864a8f8f": ["Gå till felet (", ["count"], ")"],
   "015a485547489ae6": "Inga meddelanden än",
   "70267e0b78c1df51": "Skicka ett meddelande för att starta konversationen.",
   "34cd7ecdba15034c": "Kontexten komprimerades",
@@ -5118,6 +5120,8 @@
       }
     ]
   ],
+  "653692a820450798": [["passed"], " av ", ["total"], " godkända"],
+  "6deb6151891c2fbf": [["passed"], " godkända"],
   "61cb4cc74afdeddd": ["Slutkod ", ["code"]],
   "6c7a46304d5a10a9": ["Användningsgränsen har nåtts. Försök igen efter ", ["resetTime"], "."],
   "1879b8ed43369156": "Användningsgränsen har nåtts.",
@@ -5211,6 +5215,7 @@
   "9a96cfddf03ad9f6": "Bild från verktygsutdata",
   "518ab3d00c796a64": "Sökresultat",
   "772c8a1e8bbce185": ["avslutningskod ", { "i": 1, "v": "v" }],
+  "2b81a1785a811cc2": "Kör igen",
   "55b936e3014e16c8": "Öppna diff",
   "0a669d9783403000": "Öppna diff",
   "61ec59d311a6d89f": "I kö",

@@ -5354,6 +5354,8 @@
   "c8b554791f39f200": [["title"], " ", ["before"], " → ", ["after"], " tokenów"],
   "be8f34b3eb795bd9": "Nie udało się wczytać pracy. Kliknij, aby ponowić.",
   "af6bc7ae73374c91": "Wczytywanie historii pracy",
+  "663688efa90eeeae": "Przejdź do błędu",
+  "0ffa93f1864a8f8f": ["Przejdź do błędu (", ["count"], ")"],
   "015a485547489ae6": "Nie ma jeszcze wiadomości",
   "70267e0b78c1df51": "Wyślij wiadomość, aby rozpocząć rozmowę.",
   "34cd7ecdba15034c": "Kontekst skompaktowany",
@@ -5880,6 +5882,8 @@
       }
     ]
   ],
+  "653692a820450798": ["Zaliczone: ", ["passed"], " z ", ["total"]],
+  "6deb6151891c2fbf": ["Zaliczone: ", ["passed"]],
   "61cb4cc74afdeddd": ["Kod wyjścia ", ["code"]],
   "6c7a46304d5a10a9": ["Osiągnięto limit użycia. Ponów po ", ["resetTime"], "."],
   "1879b8ed43369156": "Osiągnięto limit użycia.",
@@ -5973,6 +5977,7 @@
   "9a96cfddf03ad9f6": "Obraz wyjścia narzędzia",
   "518ab3d00c796a64": "Wynik wyszukiwania",
   "772c8a1e8bbce185": ["exit ", { "i": 1, "v": "v" }],
+  "2b81a1785a811cc2": "Uruchom ponownie",
   "55b936e3014e16c8": "Otwórz diff",
   "0a669d9783403000": "Otwórz diff",
   "61ec59d311a6d89f": "W kolejce",

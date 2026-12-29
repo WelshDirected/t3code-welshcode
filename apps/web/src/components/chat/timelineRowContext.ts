@@ -102,6 +102,8 @@ export interface TimelineRowSharedState {
     | ((input: { readonly sourceThreadId: ThreadId; readonly runId: RunId }) => Promise<void>)
     | undefined;
   onToggleTurnFold: (runId: RunId) => void;
+  /** Opens the turn and moves to its next failed step, starting over after the last. */
+  onJumpToFailure: (runId: RunId, failedEntryIds: ReadonlyArray<string>) => void;
   onToggleAttemptFold: (attemptId: RunAttemptId) => void;
   onFileOpen: (attachment: ChatFileAttachment) => void;
   onFileDownload: (attachment: ChatFileAttachment) => void;
@@ -130,6 +132,14 @@ export interface TimelineRowActivityState {
 }
 
 export const TimelineRowCtx = createContext<TimelineRowSharedState>(null!);
+
+/** The step a "Jump to failure" landed on. `nonce` tells a second jump to the same step apart. */
+export interface TimelineJump {
+  readonly entryId: string;
+  readonly nonce: number;
+}
+
+export const TimelineJumpCtx = createContext<TimelineJump | null>(null);
 
 export const TimelineRowActivityCtx = createContext<TimelineRowActivityState>(null!);
 

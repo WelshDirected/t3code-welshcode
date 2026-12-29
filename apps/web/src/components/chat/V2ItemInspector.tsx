@@ -20,7 +20,7 @@ import {
   turnItemOutputText,
 } from "@t3tools/client-runtime/work-log/item-detail";
 import { useFormattingLocale } from "~/i18n/I18nProvider";
-import { ExternalLinkIcon } from "lucide-react";
+import { ExternalLinkIcon, PlayIcon } from "lucide-react";
 import { memo, type ReactNode, Suspense, use } from "react";
 
 import { canOpenLinksInApp, resolveLinkTarget } from "../../browser/browserLinkTarget";
@@ -63,6 +63,8 @@ interface V2ItemInspectorProps {
   readonly onImageExpand?: ((preview: ExpandedImagePreview) => void) | undefined;
   readonly source?: TurnItemSource | undefined;
   readonly rowLabel?: string | undefined;
+  /** Repeats the command in this thread's terminal. Absent where it cannot run. */
+  readonly onRunAgain?: (() => void) | undefined;
 }
 
 function jsonWithWrapPoints(text: string): ReactNode {
@@ -424,11 +426,21 @@ export const V2ItemInspector = memo(function V2ItemInspector(props: V2ItemInspec
         <ShellCommandBlock
           command={item.input}
           status={
-            item.exitCode !== undefined && item.exitCode !== 0 ? (
-              <span className="shrink-0 font-mono text-destructive">
-                <T>
-                  exit <Var>{item.exitCode}</Var>
-                </T>
+            (item.exitCode !== undefined && item.exitCode !== 0) || props.onRunAgain ? (
+              <span className="ms-auto flex shrink-0 items-center gap-2">
+                {item.exitCode !== undefined && item.exitCode !== 0 ? (
+                  <span className="font-mono text-destructive">
+                    <T>
+                      exit <Var>{item.exitCode}</Var>
+                    </T>
+                  </span>
+                ) : null}
+                {props.onRunAgain ? (
+                  <Button size="micro" variant="ghost-muted" onClick={props.onRunAgain}>
+                    <PlayIcon aria-hidden />
+                    <T>Run again</T>
+                  </Button>
+                ) : null}
               </span>
             ) : null
           }

@@ -4340,6 +4340,8 @@
   "c8b554791f39f200": [["title"], " ", ["before"], " → ", ["after"], " tokens"],
   "be8f34b3eb795bd9": "Couldn't load work. Click to retry.",
   "af6bc7ae73374c91": "Loading work history",
+  "663688efa90eeeae": "Jump to failure",
+  "0ffa93f1864a8f8f": ["Jump to failure (", ["count"], ")"],
   "015a485547489ae6": "No messages yet",
   "70267e0b78c1df51": "Send a message to start the conversation.",
   "34cd7ecdba15034c": "Context compacted",
@@ -4866,6 +4868,8 @@
       }
     ]
   ],
+  "653692a820450798": [["passed"], " of ", ["total"], " passed"],
+  "6deb6151891c2fbf": [["passed"], " passed"],
   "61cb4cc74afdeddd": ["Exit code ", ["code"]],
   "6c7a46304d5a10a9": ["Usage limit reached. Retry after ", ["resetTime"], "."],
   "1879b8ed43369156": "Usage limit reached.",
@@ -4959,6 +4963,7 @@
   "9a96cfddf03ad9f6": "Tool output image",
   "518ab3d00c796a64": "Search result",
   "772c8a1e8bbce185": ["exit ", { "i": 1, "v": "v" }],
+  "2b81a1785a811cc2": "Run again",
   "55b936e3014e16c8": "Open diff",
   "0a669d9783403000": "Open diff",
   "61ec59d311a6d89f": "Queued",

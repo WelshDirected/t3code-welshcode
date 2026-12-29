@@ -5004,6 +5004,8 @@
   "c8b554791f39f200": [["title"], " ", ["before"], " → ", ["after"], " Tokens"],
   "be8f34b3eb795bd9": "Arbeit konnte nicht geladen werden. Klicke zum Wiederholen.",
   "af6bc7ae73374c91": "Arbeitsverlauf wird geladen",
+  "663688efa90eeeae": "Zum Fehler springen",
+  "0ffa93f1864a8f8f": ["Zum Fehler springen (", ["count"], ")"],
   "015a485547489ae6": "Noch keine Nachrichten",
   "70267e0b78c1df51": "Sende eine Nachricht, um die Unterhaltung zu beginnen.",
   "34cd7ecdba15034c": "Kontext komprimiert",
@@ -5540,6 +5542,8 @@
       }
     ]
   ],
+  "653692a820450798": [["passed"], " von ", ["total"], " bestanden"],
+  "6deb6151891c2fbf": [["passed"], " bestanden"],
   "61cb4cc74afdeddd": ["Exit-Code ", ["code"]],
   "6c7a46304d5a10a9": ["Nutzungslimit erreicht. Versuche es nach ", ["resetTime"], " erneut."],
   "1879b8ed43369156": "Nutzungslimit erreicht.",
@@ -5633,6 +5637,7 @@
   "9a96cfddf03ad9f6": "Bild aus Tool-Ausgabe",
   "518ab3d00c796a64": "Suchergebnis",
   "772c8a1e8bbce185": ["Exit ", { "i": 1, "v": "v" }],
+  "2b81a1785a811cc2": "Erneut ausführen",
   "55b936e3014e16c8": "Diff öffnen",
   "0a669d9783403000": "Diff öffnen",
   "61ec59d311a6d89f": "Eingereiht",

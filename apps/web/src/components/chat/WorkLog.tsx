@@ -112,7 +112,7 @@ function WorkLogLine({
 function useRowClassName(interactive: boolean, focusable = interactive) {
   const grouped = use(GroupedRows);
   return cn(
-    "group/timeline-row relative w-full min-w-0 rounded-md px-0.5 text-left transition-colors",
+    "group/timeline-row relative w-full min-w-0 rounded-md px-0.5 data-jump-target:bg-accent text-left transition-colors",
     grouped
       ? "py-1 before:absolute before:inset-y-0 before:start-[calc(0.875rem-1px)] before:w-0.5 before:bg-(--tool-rail,var(--input)) [[data-first-step]_&]:before:top-4 [[data-last-step]_&]:before:bottom-auto [[data-last-step]_&]:before:h-4"
       : "py-0.5",

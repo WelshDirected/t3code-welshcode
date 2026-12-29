@@ -4865,6 +4865,8 @@
   "c8b554791f39f200": [["title"], " ", ["before"], " → ", ["after"], " jetons"],
   "be8f34b3eb795bd9": "Impossible de charger le travail. Cliquez pour réessayer.",
   "af6bc7ae73374c91": "Chargement de l’historique du travail",
+  "663688efa90eeeae": "Aller à l’échec",
+  "0ffa93f1864a8f8f": ["Aller à l’échec (", ["count"], ")"],
   "015a485547489ae6": "Pas encore de messages",
   "70267e0b78c1df51": "Envoyez un message pour démarrer la conversation.",
   "34cd7ecdba15034c": "Contexte compacté",
@@ -5391,6 +5393,8 @@
       }
     ]
   ],
+  "653692a820450798": [["passed"], " réussis sur ", ["total"]],
+  "6deb6151891c2fbf": [["passed"], " réussis"],
   "61cb4cc74afdeddd": ["Code de sortie ", ["code"]],
   "6c7a46304d5a10a9": ["Limite d’utilisation atteinte. Réessayez après ", ["resetTime"], "."],
   "1879b8ed43369156": "Limite d’utilisation atteinte.",
@@ -5484,6 +5488,7 @@
   "9a96cfddf03ad9f6": "Image de sortie de l’outil",
   "518ab3d00c796a64": "Résultat de recherche",
   "772c8a1e8bbce185": ["code de sortie ", { "i": 1, "v": "v" }],
+  "2b81a1785a811cc2": "Relancer",
   "55b936e3014e16c8": "Ouvrir le diff",
   "0a669d9783403000": "Ouvrir le diff",
   "61ec59d311a6d89f": "En file d’attente",

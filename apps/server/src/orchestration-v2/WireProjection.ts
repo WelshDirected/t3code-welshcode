@@ -1,4 +1,6 @@
 import type { CheckpointId, MessageId, NodeId } from "@t3tools/contracts/baseSchemas";
+import { parseTestResults } from "@t3tools/shared/testResults";
+import { isOrchestrationV2WorkActive } from "@t3tools/contracts/orchestrationV2";
 import {
   isIntermediateCheckpointBaseline,
   type OrchestrationV2Checkpoint,
@@ -487,8 +489,12 @@ function projectTurnItemForWireBase(item: OrchestrationV2TurnItem): Orchestratio
       // A successful search can print "ENOENT" or "exit code 2", so output text
       // decides only when the provider reported no exit code.
       const failed = commandIndicatesFailure(item);
+      const testResults = isOrchestrationV2WorkActive(item.status)
+        ? null
+        : parseTestResults(output);
       return {
         ...projected,
+        ...(testResults === null ? {} : { testResults }),
         ...(failed ? { outputIndicatesFailure: true } : {}),
         ...(output?.trim() || item.savedOutputPath !== undefined ? { outputOmitted: true } : {}),
       };

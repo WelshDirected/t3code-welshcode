@@ -680,6 +680,8 @@ type MessagesTimelineRowContent =
       runId: RunId;
       label: string;
       expanded: boolean;
+      /** Its failed steps, in order. */
+      failedEntryIds: ReadonlyArray<string>;
     }
   | {
       kind: "attempt-fold";
@@ -785,8 +787,22 @@ export interface StableMessagesTimelineRowsState {
   result: MessagesTimelineRow[];
 }
 
+const WORK_GROUP_ID_PREFIX = "work-group:";
+
 function workGroupId(timelineEntryId: string): string {
-  return `work-group:${timelineEntryId}`;
+  return `${WORK_GROUP_ID_PREFIX}${timelineEntryId}`;
+}
+
+export const isWorkGroupId = (id: string) => id.startsWith(WORK_GROUP_ID_PREFIX);
+
+/** A tool call that failed, or a test run that reported failures even if its command succeeded. */
+export function workEntryIsFailedStep(entry: WorkLogEntry): boolean {
+  if (!workLogEntryIsToolLike(entry) || entry.itemType === "reasoning") return false;
+  const item = entry.projectedItem?.item;
+  return (
+    workEntryDisplayIndicatesToolFailure(entry) ||
+    (item?.type === "command_execution" && (item.testResults?.failed ?? 0) > 0)
+  );
 }
 
 function expandedWorkGroupRow(
@@ -2502,6 +2518,10 @@ export function deriveMessagesTimelineRows(
         label: turnFold.label,
         agents: agentsByRun.get(turnFold.runId),
         expanded,
+        failedEntryIds: [...turnFold.entryIds].filter((entryId) => {
+          const entry = timelineEntryById.get(entryId);
+          return entry?.kind === "work" && workEntryIsFailedStep(entry.entry);
+        }),
       });
     }
 
@@ -3465,7 +3485,10 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
         a.createdAt === bf.createdAt &&
         a.label === bf.label &&
         a.expanded === bf.expanded &&
-        (a.kind !== "turn-fold" || (bf.kind === "turn-fold" && shallow(a.agents, bf.agents))) &&
+        (a.kind !== "turn-fold" ||
+          (bf.kind === "turn-fold" &&
+            shallow(a.agents, bf.agents) &&
+            shallow(a.failedEntryIds, bf.failedEntryIds))) &&
         anchors.length === nextAnchors.length &&
         anchors.every((id, index) => id === nextAnchors[index])
       );
