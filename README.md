@@ -22,6 +22,7 @@ Welsh Code runs the coding agents on your computer and gives them one place to w
 - **Test results at a glance.** A test run says "12 passed" or "11 of 12 passed" without you opening it.
 - **Jump to failure.** One button takes you to the step that went wrong.
 - **Run again.** Repeat an agent's command in the terminal with one click.
+- **NVIDIA models.** Add your own NVIDIA API key and use the models NVIDIA hosts, through OpenCode.
 - **Scan for installed apps.** Finds agents you already have, including the Claude Code inside Claude Desktop on Windows, and checks who signed them.
 - **More reliable tools.** Agents find the app's built-in tools more easily, and small mistakes in a call no longer stop it.
 
@@ -59,6 +60,10 @@ Welsh Code has only been used on Windows so far. The macOS and Linux code from T
 ## Connect an agent
 
 Open **Settings → Providers**, then either choose **Scan for installed apps** or install an agent from its own page. Sign in when it asks. An agent inside Claude Desktop keeps its own sign-in, so you sign in once here too.
+
+For NVIDIA, choose **Add provider → NVIDIA** and paste a key from [build.nvidia.com](https://build.nvidia.com). It also needs [OpenCode](./docs/user/providers-opencode.md#nvidia-models).
+
+Your sign-ins, keys, projects and threads stay on your computer, in a folder called `.welsh-code`. They are not part of the app or its installer.
 
 ## Use it from your phone
 

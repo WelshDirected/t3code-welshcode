@@ -784,6 +784,7 @@ const WindowsPackagedPayloadValidationReason = Schema.Literals([
   "wsl-runtime-missing",
   "wsl-runtime-invalid",
   "file-limit-exceeded",
+  "build-user-folder-included",
 ]);
 
 export class WindowsPackagedPayloadValidationError extends Schema.TaggedError<WindowsPackagedPayloadValidationError>()(
@@ -800,6 +801,9 @@ export class WindowsPackagedPayloadValidationError extends Schema.TaggedError<Wi
   override get message(): string {
     if (this.reason === "file-limit-exceeded") {
       return `Windows packaged payload contains ${String(this.fileCount)} files; expected at most ${String(this.fileLimit)}.`;
+    }
+    if (this.reason === "build-user-folder-included") {
+      return `Windows packaged payload names the build user's home folder in: ${this.missingFiles?.join(", ") ?? ""}`;
     }
     if (this.reason === "unpacked-native-missing") {
       return `Windows server sidecar is missing ${String(this.missingFiles?.length ?? 0)} unpacked native files.`;
@@ -3393,6 +3397,12 @@ export const stageWindowsServerSidecar = Effect.fn("stageWindowsServerSidecar")(
 
   yield* pruneOnnxBindings(serverStageDir, "win", input.arch);
   yield* pruneCursorSdkBuilds(serverStageDir);
+  // pnpm's own records name folders on the build machine, and nothing reads them at run time.
+  yield* Effect.forEach(
+    [".modules.yaml", ".pnpm-workspace-state-v1.json", ".pnpm/lock.yaml"],
+    (file) => fs.remove(path.join(serverStageDir, "node_modules", file), { force: true }),
+    { discard: true },
+  );
   yield* Effect.log("[desktop-artifact] Packing server.asar...");
   yield* fs.makeDirectory(path.dirname(input.asarPath), { recursive: true });
   yield* packWindowsServerAsar({
@@ -3421,6 +3431,26 @@ function collectUnpackedAsarFiles(
   }
   return output;
 }
+
+/** Files that name this folder, however the path is written. They would tell everyone whose PC built the app. */
+const findFilesNamingFolder = Effect.fn("desktopArtifact.findFilesNamingFolder")(function* (
+  root: string,
+  folder: string,
+) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const spellings = [folder, folder.replaceAll("\\", "/"), folder.replaceAll("\\", "\\\\")].flatMap(
+    (text) => [Buffer.from(text, "utf8"), Buffer.from(text, "utf16le")],
+  );
+  const found: string[] = [];
+  for (const name of yield* fs.readDirectory(root, { recursive: true })) {
+    const file = path.join(root, name);
+    if ((yield* fs.stat(file)).type !== "File") continue;
+    const content = Buffer.from(yield* fs.readFile(file));
+    if (spellings.some((spelling) => content.includes(spelling))) found.push(name);
+  }
+  return found;
+});
 
 const countPayloadFiles = Effect.fn("desktopArtifact.countPayloadFiles")(function* (
   root: string,
@@ -3771,6 +3801,18 @@ export const validateWindowsPackagedPayload = Effect.fn(
     });
   }
 
+  const namingFiles = yield* findFilesNamingFolder(
+    packagedAppDir,
+    yield* HostProcess.HomeDirectory,
+  );
+  if (namingFiles.length > 0) {
+    return yield* new WindowsPackagedPayloadValidationError({
+      reason: "build-user-folder-included",
+      packagedAppDir,
+      missingFiles: namingFiles.slice(0, 10),
+    });
+  }
+
   yield* verifyWindowsPackagedRuntime({
     packagedAppDir,
     appExecutableName: input.appExecutableName,
@@ -4040,6 +4082,10 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
   const commitHash = yield* resolveGitCommitHash(repoRoot);
   const mkdir = options.keepStage ? fs.makeTempDirectory : fs.makeTempDirectoryScoped;
   const stageRoot = yield* mkdir({
+    // Startup caches record the folder they were made in, and Windows' temp folder names the user.
+    ...((yield* HostProcess.Platform) === "win32"
+      ? { directory: (yield* HostProcess.Environment).PUBLIC ?? "C:\\Users\\Public" }
+      : {}),
     prefix: `t3code-desktop-${options.platform}-stage-`,
   });
 
