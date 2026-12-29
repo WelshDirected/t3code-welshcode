@@ -17,8 +17,8 @@ const APP_DISPLAY_NAME = isDevelopment
   ? "Welsh Code (T3 Code Fork) (Dev)"
   : "Welsh Code (T3 Code Fork)";
 const APP_BUNDLE_ID = isDevelopment
-  ? `com.t3tools.t3code.dev.${devBundleIdSuffix || "local"}`
-  : "com.t3tools.t3code";
+  ? `com.welshdirected.welshcode.dev.${devBundleIdSuffix || "local"}`
+  : "com.welshdirected.welshcode";
 const APP_PROTOCOL_SCHEMES = isDevelopment ? ["t3code-dev"] : ["t3code"];
 const LAUNCHER_VERSION = 22;
 const developmentMacIconPngPath = NodePath.join(

@@ -111,7 +111,7 @@ export function resolveDesktopAppBranding(input: {
   return {
     baseName: APP_BASE_NAME,
     stageLabel,
-    displayName: `${APP_FULL_NAME} (${stageLabel})`,
+    displayName: stageLabel === "Beta" ? APP_FULL_NAME : `${APP_FULL_NAME} (${stageLabel})`,
   };
 }
 
@@ -238,7 +238,7 @@ const make = Effect.fn("desktop.environment.make")(function* (
     branding,
     displayName,
     appUserModelId: Option.getOrElse(config.appUserModelIdOverride, () =>
-      isDevelopment ? "com.t3tools.t3code.dev" : "com.t3tools.t3code",
+      isDevelopment ? "com.welshdirected.welshcode.dev" : "com.welshdirected.welshcode",
     ),
     linuxDesktopEntryName: resolveLinuxDesktopEntryName(isDevelopment),
     linuxApplicationsDir,
